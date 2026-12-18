@@ -10,8 +10,7 @@
 
 報告手段としては、**GitHub の Security Advisories（Private vulnerability reporting）のみ** を使用してください（メールアドレスでの受付は行っていません）：
 
-- 報告先: `<GITHUB-REPO-URL>/security/advisories/new`
-  （※ リポジトリ公開時に `<GITHUB-REPO-URL>` を実際の GitHub リポジトリ URL に置換してください）
+- 報告先: `https://github.com/nekoyarou1225/Formal-Verification-Calculator/security/advisories/new`
 
 報告時には可能な範囲で以下をご記載ください（秘密鍵や実際の機密データは絶対に含めないでください）：
 - 該当バージョン（`./fvcalc --version` の出力）および OS / コンパイラ環境（`uname -a`, `gcc --version`）

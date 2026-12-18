@@ -1,7 +1,5 @@
 # Formal Verification Calculator
 
-> ※ GitHub 公開時は、本書および `SECURITY.md` 内の `<GITHUB-REPO-URL>` を実際の公開リポジトリ URL に置換してください。
-
 ## 概要
 
 **Formal Verification Calculator** は、**C11 + x86-64 GNU Assembly + Zero-JavaScript HTML5/CSS3** のみで構成されたローカル起動型の高精度科学計算・形式検証支援サーバー (`fvcalc`) です。詳細マニュアルは [docs/USER_GUIDE_JA.md](docs/USER_GUIDE_JA.md)、公開時リバースプロキシ等の参考構成は [docs/GITHUB_PUBLISHING_GUIDE_JA.md](docs/GITHUB_PUBLISHING_GUIDE_JA.md) を参照してください。
@@ -152,6 +150,6 @@ grep -rnE '<script|javascript:|onclick=' *.c *.h *.S index.html deploy/local/ind
 
 脆弱性やセキュリティ上の問題を発見された場合は、公開 Issue には記載せず、GitHub Security Advisories（Private vulnerability reporting）のみをご利用ください：
 
-- `<GITHUB-REPO-URL>/security/advisories/new`
+- `https://github.com/nekoyarou1225/Formal-Verification-Calculator/security/advisories/new`
 
 詳細は [SECURITY.md](SECURITY.md) を参照してください（対応時期の確約なし・無保証、メールアドレス非公開）。

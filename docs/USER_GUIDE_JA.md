@@ -40,8 +40,8 @@ sudo apt install -y git build-essential
 
 ### 3-1. リポジトリの取得
 ```bash
-git clone <GITHUB-REPO-URL>.git
-cd formal-verification-calculator
+git clone https://github.com/nekoyarou1225/Formal-Verification-Calculator.git
+cd Formal-Verification-Calculator
 ```
 
 ### 3-2. セキュリティ強化ビルド（推奨）

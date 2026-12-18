@@ -25,8 +25,8 @@
    ./fvcalc --version
    ./fvcalc --selftest
    ```
-2. **プレースホルダー URL の置換**:
-   `README.md` および `SECURITY.md` 内の `<GITHUB-REPO-URL>` を、作成した実際の GitHub リポジトリ URL に置換してください。
+2. **リポジトリ URL の確認**:
+   `README.md` および `SECURITY.md` 内のリポジトリリンクが `https://github.com/nekoyarou1225/Formal-Verification-Calculator` に設定されていることを確認してください。
 3. **秘密情報・禁止ファイルの除外確認（絶対にコミット・公開しないもの）**:
    - `.env`, `.env.*`, `*.env`, `*.key`, `*.pem`, `*audit_key*`, `*.secret`
    - `audit/`, `audit_logs/`, `run/`, `*.pid`
@@ -43,7 +43,7 @@
 ## 1. GitHub リポジトリの作成と手動プッシュ
 
 1. GitHub 上で **New repository** を作成します（ローカル側に `README.md`・`.gitignore`・`LICENSE` が存在するため、GitHub 側の自動生成オプションはすべて未チェックにして空リポジトリを作成します）。
-2. リポジトリ設定の **Security → Code security → Private vulnerability reporting** を有効にすると、`SECURITY.md` で案内している `<GITHUB-REPO-URL>/security/advisories/new` が機能します。
+2. リポジトリ設定の **Security → Code security → Private vulnerability reporting** を有効にすると、`SECURITY.md` で案内している `https://github.com/nekoyarou1225/Formal-Verification-Calculator/security/advisories/new` が機能します。
 3. 手動ステージ・確認・コミット・プッシュ手順：
    ```bash
    git init -b main
@@ -51,7 +51,7 @@
    git add .
    git diff --cached --name-only
    git commit -m "Release 1.0.0: MIT License, disclaimers, clean C11/ASM/HTML5 repository"
-   git remote add origin <GITHUB-REPO-URL>.git
+   git remote add origin https://github.com/nekoyarou1225/Formal-Verification-Calculator.git
    git push -u origin main
    ```
 
