@@ -1,0 +1,12 @@
+{
+  "name": "formal-verification-calculator",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Formal Verification Calculator (Pure C11 + x86-64 GNU Assembly + Zero-JS HTML5/CSS3)",
+  "scripts": {
+    "dev": "gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -O2 -ffp-contract=off -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c sha256_x86_64.S bignum_x86_64.S -lm -o /tmp/fvcalc_srv && exec /tmp/fvcalc_srv --bind 127.0.0.1 3000",
+    "build": "gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -O2 -ffp-contract=off -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c sha256_x86_64.S bignum_x86_64.S -lm -o /tmp/fvcalc_build && /tmp/fvcalc_build --selftest && rm -f /tmp/fvcalc_build",
+    "start": "gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -O2 -ffp-contract=off -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c sha256_x86_64.S bignum_x86_64.S -lm -o /tmp/fvcalc_srv && exec /tmp/fvcalc_srv --bind 127.0.0.1 3000",
+    "lint": "gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -Wshadow -Wformat=2 -Wundef -Wstrict-prototypes -Wwrite-strings -Wcast-qual -fsyntax-only -ffp-contract=off main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c"
+  }
+}

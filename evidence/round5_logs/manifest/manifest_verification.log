@@ -1,0 +1,12 @@
+=== Round 5 Manifest & Integrity Verification ===
+UTC: 2026-12-18T08:29:54Z
+ScopeNote: Excludes .git/, .aistudio/, node_modules/, dist/, evidence/round5_logs/manifest/ (prevents circular self-reference)
+BeforeFilesCount: 86
+AfterFilesCount: 113
+ChangedEntriesCount: 32
+Round2_3_4_ImmutableCheck: PASS (0 modified/deleted)
+Round5LogsRegularFilesCount: 33
+ZeroByteFilesCount: 0 (PASS)
+DuplicateFilenamesCount: 0 (PASS)
+ReportCitedEvidencePathsCount: 23 (ALL EXIST PASS)
+Status: MANIFEST_VERIFICATION_PASS

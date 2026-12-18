@@ -1,0 +1,50 @@
+=== SELFTEST PROFILE: ndebug ===
+timestamp_utc=2026-12-18T05:46:38Z
+binary=/tmp/fvcalc_ndebug
+binary_sha256=6dd5cb852b970ad81e883b747b9cf5e7489ad101b3867c996c921e3a5102c20a
+FATAL: --audit-dir error: audit verification failed on startup (b7966c5e24f794423961ae59b0525c859b2d4323cf9edf7b37014139c6000d98.log): insecure audit file type/owner/permissions: b7966c5e24f794423961ae59b0525c859b2d4323cf9edf7b3701
+FATAL: --audit-dir error: audit verification failed on startup (b7966c5e24f794423961ae59b0525c859b2d4323cf9edf7b37014139c6000d98.log): audit file EOF truncated or NUL byte present: b7966c5e24f794423961ae59b0525c859b2d4323cf9edf7b37
+FATAL: --audit-dir error: symlink rejected in audit-dir: b7966c5e24f794423961ae59b0525c859b2d4323cf9edf7b37014139c6000d98.log
+FATAL: --audit-dir error: audit-dir '/tmp/fv_selftest_Msc2nc/audit' has insecure owner or permissions (require 0700 owned by euid)
+FATAL: --audit-key error: KEY_INVALID: cannot lstat --audit-key '/tmp/fv_selftest_Msc2nc/keys_r3/nonexistent.key': No such file or directory
+FATAL: --audit-key error: KEY_INVALID: --audit-key length 16 bytes out of required range (32..256)
+FATAL: --audit-key error: KEY_INVALID: --audit-key must not be all-zero
+FATAL: --audit-key error: KEY_INVALID: --audit-key '/tmp/fv_selftest_Msc2nc/keys_r3/perm644.key' has insecure owner/mode (require 0400/0600 owned by euid)
+FATAL: --audit-key error: KEY_INVALID: --audit-key '/tmp/fv_selftest_Msc2nc/keys_r3/sym.key' must be a regular non-symlink file
+FATAL: --audit-key error: KEY_INVALID: --audit-key MUST be stored outside --audit-dir
+FATAL: --audit-dir error: audit verification failed on startup (c15a80882b4324bcc5912d957b3b8302b8ec1403acb42faf1bb072a34c46b189.log): KEY_MISSING: HMAC-signed log requires --audit-key (c15a80882b4324bcc5912d957b3b8302b8ec1403acb42
+FATAL: --audit-dir error: audit verification failed on startup (c15a80882b4324bcc5912d957b3b8302b8ec1403acb42faf1bb072a34c46b189.log): TAMPER_DETECTED: HMAC-SHA256 mismatch in c15a80882b4324bcc5912d957b3b8302b8ec1403acb42faf1bb072a
+FATAL: --audit-dir error: audit verification failed on startup (ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.log): TAMPER_DETECTED: HMAC-SHA256 mismatch in fffffffffffffffffffffffffffffffffffffffffffffffffffffff
+=== Formal Verification Calculator --selftest (NDEBUG-independent) ===
+[PASS] 0. bignum_x86_64.S add/sub carry/borrow propagation
+[PASS] 1. SHA-256 NIST vectors via sha256_x86_64.S
+[PASS] 2. Baseline V&V arithmetic, floor %, 2^4096/4097 limits
+[PASS] 3. Negative integer powers & complex/0^-1 Fail-Closed
+[PASS] 4. Scientific notation & implicit multiplication
+[PASS] 5. sqrt(9/16), sqrt(2), 5!, ncr, npr, gcd, lcm, 1001! blocked, FMT_ENG
+[PASS] 6. Trig RAD/DEG & domain errors
+[PASS] 7. Constants classification & 629 exhaustive unit conversion pairs + absolute-zero checks
+[PASS] 8. Unknown idents, nesting > 32, 120/121 digits, empty input rejected
+[PASS] 9. SHA-256 audit log chain verify -> tamper -> restore
+[PASS] 10. SMT-LIB2 & TLA+ generators
+[PASS] 11. Generated C11 & x86-64 ASM compiled & executed output equivalence verified
+[PASS] 12. Keypad whitelist validation & function-prefix backspace
+[MEM] RSS baseline=5544 KB | 1=5544 KB | 10=6140 KB | 100=10236 KB | 500=28520 KB | 1000=51180 KB | Peak(VmHWM)=51180 KB
+[MEM] 50 evals + 50 audit entries RSS delta: +132 KB
+[MEM] RSS after session_store_free: 5648 KB
+[PASS] 13. Session tokens, TTL, LRU eviction & memory RSS benchmark
+[PASS] 14. Hardened --audit-dir persistence, restart reload, corruption/truncation/symlink/perm fail-closed
+[PASS] 15. Strict HTTP/1.1 parser, trusted-proxy XFF, form decode/%00/HPP rejection, router
+[PASS] 16. IP token-bucket rate limiter
+[PASS] 17. --emit-panel HTML5/CSS3 zero-JS & exact single rendering of all 50 keys
+[BLOCKED] clang not installed in environment (BLOCKED_TOOL_UNAVAILABLE)
+[BLOCKED] z3 SMT solver not installed (SMT-LIB2 remains SPEC_GENERATED_ONLY)
+[BLOCKED] cvc5 SMT solver not installed (SMT-LIB2 remains SPEC_GENERATED_ONLY)
+[BLOCKED] tlc model checker not installed (TLA+ remains SPEC_GENERATED_ONLY)
+[PASS] 19. Round 3 HMAC-SHA256, --audit-key Fail-Closed, XFF & Proxy Concurrency (42 checks)
+
+BASELINE_SUMMARY: PASS=2629 FAIL=0 BLOCKED=4
+ROUND3_SUMMARY: PASS=42 FAIL=0
+SUMMARY: PASS=2671 FAIL=0 BLOCKED=4
+ALL EXECUTABLE SELFTESTS PASSED (baseline=2629 + round3=42 = 2671 checks PASS, 4 external tools BLOCKED_TOOL_UNAVAILABLE)
+exit_code=0

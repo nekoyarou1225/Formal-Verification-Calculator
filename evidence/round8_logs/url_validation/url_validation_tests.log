@@ -1,0 +1,39 @@
+UTC: 2026-12-18T09:10:12Z
+PROD_REJECT rc=10 -> ERROR: NEEDS_BACKEND_ORIGIN: URL is empty
+PROD_REJECT rc=12 -> ERROR: PRODUCTION_HTTPS_REQUIRED: scheme 'http' rejected in production mode
+PROD_REJECT rc=13 -> ERROR: PRODUCTION_FORBIDDEN_IP: non-global IP '127.0.0.1' rejected in production mode
+PROD_REJECT rc=13 -> ERROR: PRODUCTION_FORBIDDEN_HOST: local/internal host 'localhost' rejected in production mode
+PROD_REJECT rc=13 -> ERROR: PRODUCTION_FORBIDDEN_IP: non-global IP '::1' rejected in production mode
+PROD_REJECT rc=13 -> ERROR: PRODUCTION_FORBIDDEN_IP: non-global IP '0.0.0.0' rejected in production mode
+PROD_REJECT rc=13 -> ERROR: PRODUCTION_FORBIDDEN_IP: non-global IP '10.0.0.5' rejected in production mode
+PROD_REJECT rc=13 -> ERROR: PRODUCTION_FORBIDDEN_IP: non-global IP '192.168.1.1' rejected in production mode
+PROD_REJECT rc=13 -> ERROR: PRODUCTION_FORBIDDEN_IP: non-global IP '169.254.169.254' rejected in production mode
+PROD_REJECT rc=13 -> ERROR: PRODUCTION_FORBIDDEN_IP: non-global IP '::ffff:127.0.0.1' rejected in production mode
+PROD_REJECT rc=11 -> ERROR: INVALID_URL_USERINFO: userinfo (username/password) is forbidden
+PROD_REJECT rc=11 -> ERROR: INVALID_URL_QUERY: query strings are forbidden
+PROD_REJECT rc=11 -> ERROR: INVALID_URL_FRAGMENT: fragments are forbidden
+PROD_REJECT rc=11 -> ERROR: INVALID_URL_SYNTAX: malformed percent-encoding
+PROD_REJECT rc=11 -> ERROR: INVALID_URL_PORT: invalid port number
+PROD_REJECT rc=11 -> ERROR: INVALID_URL_PATH: disallowed path '/admin/op' (allowed: /, /op, /convert)
+PROD_REJECT rc=10 -> ERROR: NEEDS_BACKEND_ORIGIN: placeholder hostname rejected
+--- Staging allowed loopback hosts ---
+NORMALIZED_ORIGIN=http://127.0.0.1:18181
+NORMALIZED_OP_URL=http://127.0.0.1:18181/op
+NORMALIZED_CONVERT_URL=http://127.0.0.1:18181/convert
+RESOLVED_HOST=127.0.0.1
+RESOLVED_IPS=NOT_PROBED
+NORMALIZED_ORIGIN=http://localhost:18181
+NORMALIZED_OP_URL=http://localhost:18181/op
+NORMALIZED_CONVERT_URL=http://localhost:18181/convert
+RESOLVED_HOST=localhost
+RESOLVED_IPS=NOT_PROBED
+NORMALIZED_ORIGIN=http://[::1]:18181
+NORMALIZED_OP_URL=http://[::1]:18181/op
+NORMALIZED_CONVERT_URL=http://[::1]:18181/convert
+RESOLVED_HOST=::1
+RESOLVED_IPS=NOT_PROBED
+--- Staging rejected external/non-loopback hosts ---
+STG_REJECT rc=13 -> ERROR: STAGING_LOCAL_HOST_ONLY: host 'external.cloudflare.com' is not allowed in staging mode (allowed: 127.0.0.1, localhost, ::1)
+STG_REJECT rc=13 -> ERROR: STAGING_LOCAL_HOST_ONLY: host '0.0.0.0' is not allowed in staging mode (allowed: 127.0.0.1, localhost, ::1)
+STG_REJECT rc=13 -> ERROR: STAGING_LOCAL_HOST_ONLY: host '192.168.1.2' is not allowed in staging mode (allowed: 127.0.0.1, localhost, ::1)
+URL_VALIDATION_SUITE: PASS

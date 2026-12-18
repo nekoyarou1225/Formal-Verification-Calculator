@@ -1,0 +1,44 @@
+=== Formal Verification Calculator — Round 7 11-Step Diagnostics ===
+UTC: 2026-12-18T09:00:02Z
+
+[1/11] Local Backend Process & Port (http://127.0.0.1:18181)
+STATUS: PASS (127.0.0.1:18181 reachable, proc_found=1)
+
+[2/11] Local Backend GET http://127.0.0.1:18181/
+STATUS: PASS (HTTP 200, bytes=50574)
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Cache-Control: no-store
+
+[3/11] Local Backend POST /op & POST /convert
+POST http://127.0.0.1:18181/op -> HTTP=200, exact_3_10_present=1, bytes=56878
+POST http://127.0.0.1:18181/convert -> HTTP=200, exact_254_present=1, bytes=58659
+
+[4/11] cloudflared Binary & Version
+STATUS: TUNNEL_NOT_CONFIGURED (cloudflared binary not installed)
+
+[5/11] Tunnel Running State & Origin Staleness
+STATUS: TUNNEL_NOT_CONFIGURED (no cloudflared binary)
+
+[6/11] DNS Resolution
+STATUS: NEEDS_DOMAIN_CONFIGURATION (neither --api-url nor --pages-url specified)
+
+[7/11] TLS Certificate Validation
+STATUS: NEEDS_DOMAIN_CONFIGURATION (no HTTPS host configured)
+
+[8/11] Cloudflare Pages Artifacts & Root Reachability
+STATUS: PAGES_INDEX_MISSING (/app/applet/deploy/cloudflare/pages/index.html absent)
+Public Pages URL: CLOUDFLARE_PAGES_NOT_DEPLOYED / NEEDS_DOMAIN_CONFIGURATION (--pages-url not configured)
+
+[9/11] Public HTTPS API (/ /op /convert)
+STATUS: NEEDS_DOMAIN_CONFIGURATION (--api-url not configured)
+
+[10/11] Public Form -> Backend End-to-End Parity
+STATUS: NEEDS_DOMAIN_CONFIGURATION / END_TO_END_FAILED (both --pages-url and --api-url required for public E2E)
+
+[11/11] Final Diagnostic Summary
+OVERALL: ISSUES_DETECTED
+CODES: TUNNEL_NOT_CONFIGURED NEEDS_DOMAIN_CONFIGURATION PAGES_INDEX_MISSING CLOUDFLARE_PAGES_NOT_DEPLOYED END_TO_END_FAILED
+DIAG_RUNNING_EXIT=1

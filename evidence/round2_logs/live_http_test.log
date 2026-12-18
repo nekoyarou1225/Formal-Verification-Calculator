@@ -1,0 +1,58 @@
+=== Live Loopback HTTP & Restart Persistence Verification ===
+--- 1. GET / headers & sid extraction ---
+HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+Content-Length: 56058
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+Connection: close
+
+Extracted SID length=32
+--- 2. POST /op (7 % -3, sin(pi/6), gcd(1e30, 2), verify, dl=c11, dl=smt, dl=audit) ---
+HTTP=200
+7 % -3 contains -2: PASS
+HTTP=200
+sin(pi/6) contains 0.5: PASS
+HTTP=200
+gcd(1e30, 2) PRECISION_DRIFT: PASS
+HTTP=200
+verify-ok present: PASS
+DL c11 HTTP=200
+/* STATUS: SPEC_GENERATED_ONLY (External C11 compiler required) */
+/* ビルド: gcc -std=c11 -Wall -Wextra -Werror calc.c -lm -o calc */
+/* モード: IEEE 754 double + libm (定義域/非有限値 Fail-Closed チェック付き) */
+#include <math.h>
+DL smt HTTP=200
+;; STATUS: SPEC_GENERATED_ONLY (External solver required)
+;; Z3 / cvc5 等の外部SMTソルバーで検証してください（サーバー内では未証明）。
+;; 式: gcd(1e30, 2)
+(set-logic ALL)
+DL audit HTTP=200
+dl=audit pre-restart entries: 2
+--- 3. POST /convert ---
+POST /convert 100C->F HTTP=200
+100C->F contains 212: PASS
+POST /convert -273.16C->K HTTP=200
+--- 4. Restart Audit Persistence & Reload Check ---
+POST post-restart eval 2^10 HTTP=200
+post-restart 2^10=1024: PASS
+POST post-restart verify HTTP=200
+post-restart verify-ok: PASS
+POST post-restart dl=audit HTTP=200
+dl=audit post-restart entries: 2
+audit_filename=0b9a24d6bd82c5f3bfc7a3f82cbaf6e9088c83a23bba28ba2250c49363386520.log len=68
+--- 5. HTTP Method / CT / Malformed Request Enforcement ---
+PUT /op: 405
+415 JSON: 415
+400 %00 NUL: 400
+400 HPP dup key: 400
+bare_LF -> HTTP/1.1 400 Bad Request
+missing_Host -> HTTP/1.1 400 Bad Request
+dup_Content_Length -> HTTP/1.1 400 Bad Request
+Transfer_Encoding_chunked -> HTTP/1.1 400 Bad Request
+pipelined_excess_body -> HTTP/1.1 400 Bad Request
+--- 6. Trusted Proxy X-Forwarded-For Rate Limit Isolation ---
+Fast /dev/tcp burst XFF 203.0.113.5 (50 reqs): 200=48, 429=2 | XFF 203.0.113.99 -> HTTP/1.1 200 OK

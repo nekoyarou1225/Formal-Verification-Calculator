@@ -1,0 +1,1 @@
+LOCAL_HTML_READY (LOCAL_FILE_MODE): /app/applet/deploy/local/index.html (sha256=ae49aed248fe20fa4968b6f1448da6ff007216ff60fd0c962b1dfe8a522825d9, op=http://127.0.0.1:8080/op, convert=http://127.0.0.1:8080/convert)

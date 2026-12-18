@@ -1,0 +1,29 @@
+=== Formal Verification Calculator --selftest (NDEBUG-independent) ===
+[PASS] 0. bignum_x86_64.S add/sub carry/borrow propagation
+[PASS] 1. SHA-256 NIST vectors via sha256_x86_64.S
+[PASS] 2. Baseline V&V arithmetic, floor %, 2^4096/4097 limits
+[PASS] 3. Negative integer powers & complex/0^-1 Fail-Closed
+[PASS] 4. Scientific notation & implicit multiplication
+[PASS] 5. sqrt(9/16), sqrt(2), 5!, ncr, npr, gcd, lcm, 1001! blocked, FMT_ENG
+[PASS] 6. Trig RAD/DEG & domain errors
+[PASS] 7. Constants classification & 629 exhaustive unit conversion pairs + absolute-zero checks
+[PASS] 8. Unknown idents, nesting > 32, 120/121 digits, empty input rejected
+[PASS] 9. SHA-256 audit log chain verify -> tamper -> restore
+[PASS] 10. SMT-LIB2 & TLA+ generators
+[PASS] 11. Generated C11 & x86-64 ASM compiled & executed output equivalence verified
+[PASS] 12. Keypad whitelist validation & function-prefix backspace
+[MEM] RSS baseline=5560 KB | 1=5560 KB | 10=6156 KB | 100=10172 KB | 500=27700 KB | 1000=49788 KB | Peak(VmHWM)=49788 KB
+[MEM] 50 evals + 50 audit entries RSS delta: +132 KB
+[MEM] RSS after session_store_free: 29784 KB
+[PASS] 13. Session tokens, TTL, LRU eviction & memory RSS benchmark
+[PASS] 14. Hardened --audit-dir persistence, restart reload, corruption/truncation/symlink/perm fail-closed
+[PASS] 15. Strict HTTP/1.1 parser, trusted-proxy XFF, form decode/%00/HPP rejection, router
+[PASS] 16. IP token-bucket rate limiter
+[PASS] 17. --emit-panel HTML5/CSS3 zero-JS & exact single rendering of all 50 keys
+[BLOCKED] clang not installed in environment (BLOCKED_TOOL_UNAVAILABLE)
+[BLOCKED] z3 SMT solver not installed (SMT-LIB2 remains SPEC_GENERATED_ONLY)
+[BLOCKED] cvc5 SMT solver not installed (SMT-LIB2 remains SPEC_GENERATED_ONLY)
+[BLOCKED] tlc model checker not installed (TLA+ remains SPEC_GENERATED_ONLY)
+
+SUMMARY: PASS=2629 FAIL=0 BLOCKED=4
+ALL EXECUTABLE SELFTESTS PASSED (2629 checks PASS, 4 external tools BLOCKED_TOOL_UNAVAILABLE)

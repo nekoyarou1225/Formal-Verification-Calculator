@@ -1,0 +1,35 @@
+# Secrets & Environment Files (Fail-Closed Hygiene)
+.env
+.env.*
+*.env
+*.key
+*.pem
+*audit_key*
+*.secret
+
+# Runtime Audit State (may contain sensitive operation logs)
+audit/
+audit_logs/
+
+# Compiled Binaries & Object Artifacts
+fvcalc
+fvcalc_*
+*.o
+*.out
+
+# Local Dev / Temporary Workspaces / External Deploy State
+node_modules/
+dist/
+.DS_Store
+tmp/
+/tmp/
+run/
+*.pid
+*.bak
+*~
+deploy/cloudflare/state/
+
+# AI Studio / Chat Attachments / Internal Sandbox State (Never publish to GitHub)
+.aistudio/
+public/
+

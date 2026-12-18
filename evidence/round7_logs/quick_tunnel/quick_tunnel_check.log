@@ -1,0 +1,8 @@
+=== Formal Verification Calculator — Quick Tunnel Readiness Check ===
+UTC: 2026-12-18T09:00:01Z
+Local Backend (http://127.0.0.1:18181): BACKEND_READY
+STATUS: TUNNEL_NOT_CONFIGURED (cloudflared binary not installed)
+Note: Quick Tunnel command requires cloudflared installed on the Origin host:
+  cloudflared tunnel --url http://127.0.0.1:18181
+Local backend itself is healthy (BACKEND_READY), but public Quick Tunnel is BLOCKED without cloudflared.
+QUICK_TUNNEL_EXIT=12

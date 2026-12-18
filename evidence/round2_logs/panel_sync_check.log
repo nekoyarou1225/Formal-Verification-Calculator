@@ -1,0 +1,4 @@
+=== Panel Sync & Integrity Check ===
+diff exit: 0 (exact match)
+Static security scan on index.html: PASS (zero script/handler/Vite refs)
+40505 index.html

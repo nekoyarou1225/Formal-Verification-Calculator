@@ -1,0 +1,60 @@
+UTC: 2026-12-18T08:58:06Z
+--- Test 1: Build with root Quick Tunnel URL (auto-normalized to /op) ---
+=== Round 7 Fail-Closed Pages Artifact Verification ===
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/_headers (728 bytes, sha256=0d90e4f1a064)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/404.html (1402 bytes, sha256=053c3ae9eae5)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/DEPLOYMENT_INFO.txt (1925 bytes, sha256=554a2e40aec7)
+PAGES_INDEX_READY: index.html (40681 bytes, sha256=7d18c8ecb7ca), _headers (sha256=0d90e4f1a064), op=https://sample-stage-check.trycloudflare.com/op, convert=https://sample-stage-check.trycloudflare.com/convert, keys=50, ext_refs=0, files=['404.html', 'DEPLOYMENT_INFO.txt', '_headers', 'index.html']
+PAGES_INDEX_READY: /tmp/fvcalc_r7_stage_3ob4ER/index.html (sha256=7d18c8ecb7ca1fe96fe3b4b1e1a9bb7e65c1c3b2299a9bf73542c5da3bea9c91), _headers (sha256=0d90e4f1a064a50c619afb24b21f57366a3ad5fe8e0105234c751e7dee35fc29) -> https://sample-stage-check.trycloudflare.com/op
+BUILD_EXIT=0
+--- Test 2: Preflight PASS with matching FVCALC_BACKEND_OP_URL (trailing slash normalized) ---
+=== Formal Verification Calculator — Cloudflare Pages Preflight ===
+PAGES_DIR=/tmp/fvcalc_r7_stage_3ob4ER
+=== Round 7 Fail-Closed Pages Artifact Verification ===
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/_headers (728 bytes, sha256=0d90e4f1a064)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/404.html (1402 bytes, sha256=053c3ae9eae5)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/DEPLOYMENT_INFO.txt (1925 bytes, sha256=554a2e40aec7)
+PAGES_INDEX_READY: index.html (40681 bytes, sha256=7d18c8ecb7ca), _headers (sha256=0d90e4f1a064), op=https://sample-stage-check.trycloudflare.com/op, convert=https://sample-stage-check.trycloudflare.com/convert, keys=50, ext_refs=0, files=['404.html', 'DEPLOYMENT_INFO.txt', '_headers', 'index.html']
+SHA256 index.html: 7d18c8ecb7ca1fe96fe3b4b1e1a9bb7e65c1c3b2299a9bf73542c5da3bea9c91
+SHA256 _headers:   0d90e4f1a064a50c619afb24b21f57366a3ad5fe8e0105234c751e7dee35fc29
+SHA256 404.html:   053c3ae9eae5333f2cba5562a845c4b6e24f60d16f533fe9ba61d20931d9c954
+PASS: CLOUDFLARE_PAGES_PREFLIGHT_OK (expected_op_url=https://sample-stage-check.trycloudflare.com/op)
+PREFLIGHT_EXIT=0
+--- Test 3: Stale Quick Tunnel URL detection (expect STALE_BACKEND_ORIGIN) ---
+=== Formal Verification Calculator — Cloudflare Pages Preflight ===
+PAGES_DIR=/tmp/fvcalc_r7_stage_3ob4ER
+STALE_BACKEND_ORIGIN: recorded=https://sample-stage-check.trycloudflare.com/op != FVCALC_BACKEND_OP_URL=https://rotated-new-url.trycloudflare.com/op
+Action required: rebuild static Pages artifacts with the active URL and re-deploy.
+STALE_EXIT=16
+--- Test 4: Empty index.html detection (expect PAGES_INDEX_EMPTY) ---
+=== Round 7 Fail-Closed Pages Artifact Verification ===
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/_headers (728 bytes, sha256=0d90e4f1a064)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/404.html (1402 bytes, sha256=053c3ae9eae5)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/DEPLOYMENT_INFO.txt (1925 bytes, sha256=554a2e40aec7)
+PAGES_INDEX_EMPTY: /tmp/fvcalc_r7_stage_3ob4ER/index.html is 0 bytes
+EMPTY_EXIT=12
+--- Test 5: CSP mismatch detection (expect PAGES_CSP_MISMATCH) ---
+=== Round 7 Fail-Closed Pages Artifact Verification ===
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/_headers (692 bytes, sha256=b45f3d6f6be6)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/404.html (1402 bytes, sha256=053c3ae9eae5)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/DEPLOYMENT_INFO.txt (1925 bytes, sha256=554a2e40aec7)
+PAGES_CSP_MISMATCH: _headers CSP {'/': "default-src 'none'; style-src 'unsafe-inline'; form-action https://evil-other.example", '/index.html': "default-src 'none'; style-src 'unsafe-inline'; form-action https://evil-other.example"} != expected 'default-src 'none'; style-src 'unsafe-inline'; form-action https://sample-stage-check.trycloudflare.com'
+CSP_MISMATCH_EXIT=23
+--- Test 6: Form action mismatch detection (expect PAGES_FORM_ACTION_MISMATCH) ---
+=== Round 7 Fail-Closed Pages Artifact Verification ===
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/_headers (728 bytes, sha256=0d90e4f1a064)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/404.html (1402 bytes, sha256=053c3ae9eae5)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/DEPLOYMENT_INFO.txt (1925 bytes, sha256=554a2e40aec7)
+PAGES_FORM_ACTION_MISMATCH: https://sample-stage-check.trycloudflare.com/op != expected https://other.trycloudflare.com/op
+FORM_MISMATCH_EXIT=21
+--- Test 7: Secret leak detection (expect PAGES_SECRET_LEAK) ---
+=== Round 7 Fail-Closed Pages Artifact Verification ===
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/_headers (728 bytes, sha256=0d90e4f1a064)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/404.html (1402 bytes, sha256=053c3ae9eae5)
+FILE OK: /tmp/fvcalc_r7_stage_3ob4ER/DEPLOYMENT_INFO.txt (1925 bytes, sha256=554a2e40aec7)
+PAGES_SECRET_LEAK: forbidden file in Pages directory: /tmp/fvcalc_r7_stage_3ob4ER/leak.key
+SECRET_LEAK_EXIT=5
+--- Test 8: Reachability check against unreachable closed local port (expect BACKEND_UNREACHABLE) ---
+curl: (7) Failed to connect to 127.0.0.1 port 18999 after 0 ms: Couldn't connect to server
+BACKEND_UNREACHABLE: GET http://127.0.0.1:18999/ returned HTTP 000000; refusing to mark artifact ready
+UNREACHABLE_EXIT=16

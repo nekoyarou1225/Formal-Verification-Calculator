@@ -1,0 +1,10 @@
+=== Formal Verification Calculator — Quick Tunnel 13-Step Readiness Check ===
+UTC: 2026-12-18T09:10:30Z
+[LOCAL HTTP] GET http://127.0.0.1:18181/ -> curl_exit=0 http_status=200
+Local Backend Status: LOCAL_BACKEND_PASS
+STATUS: TUNNEL_NOT_CONFIGURED (cloudflared binary not installed)
+Manual Quick Tunnel steps when cloudflared is installed:
+  1. cloudflared tunnel --url http://127.0.0.1:18181 2>&1 | tee /tmp/cloudflared-quick.log
+  2. Extract https://actual-name.trycloudflare.com -> API_ORIGIN
+  3. ./scripts/build-cloudflare-pages.sh --mode production "${API_ORIGIN}"
+QT_EXIT=12

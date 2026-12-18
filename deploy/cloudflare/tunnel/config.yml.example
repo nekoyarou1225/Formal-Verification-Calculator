@@ -1,0 +1,26 @@
+# Formal Verification Calculator — Cloudflare Named Tunnel Configuration Example
+#
+# Note:
+#   - Named Tunnel requires an owned Cloudflare-managed domain (NAMED_TUNNEL_NEEDS_DOMAIN if absent).
+#   - For temporary domainless trials, use Quick Tunnel in foreground without config.yml:
+#       cloudflared tunnel --url http://127.0.0.1:8080
+#
+# Usage for Named Tunnel (Origin Linux Server):
+#   1. Store real Tunnel credentials strictly on the Origin host
+#      (e.g. /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json, chmod 0400)
+#      or run cloudflared with a systemd EnvironmentFile containing the Tunnel token outside Git/ZIP.
+#   2. Copy this file to /etc/cloudflared/config.yml on the Origin Linux server and replace:
+#        - REPLACE_WITH_TUNNEL_UUID with your actual Cloudflare Tunnel UUID
+#        - api.REPLACE_WITH_DOMAIN with your actual API hostname (MUST match Pages FVCALC_BACKEND_OP_URL)
+#   3. NEVER commit real Tunnel UUIDs, credentials JSON, or Tunnel tokens to Git or release ZIPs.
+
+tunnel: REPLACE_WITH_TUNNEL_UUID
+credentials-file: /etc/cloudflared/REPLACE_WITH_TUNNEL_UUID.json
+
+ingress:
+  - hostname: api.REPLACE_WITH_DOMAIN
+    service: http://127.0.0.1:8080
+    originRequest:
+      connectTimeout: 5s
+      noHappyEyeballs: true
+  - service: http_status:404

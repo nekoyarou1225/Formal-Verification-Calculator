@@ -1,0 +1,56 @@
+=== Formal Verification Calculator — Round 7 11-Step Diagnostics ===
+UTC: 2026-12-18T09:00:02Z
+
+[1/11] Local Backend Process & Port (http://127.0.0.1:18181)
+STATUS: PASS (127.0.0.1:18181 reachable, proc_found=1)
+
+[2/11] Local Backend GET http://127.0.0.1:18181/
+STATUS: PASS (HTTP 200, bytes=50574)
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Cache-Control: no-store
+
+[3/11] Local Backend POST /op & POST /convert
+POST http://127.0.0.1:18181/op -> HTTP=200, exact_3_10_present=1, bytes=56878
+POST http://127.0.0.1:18181/convert -> HTTP=200, exact_254_present=1, bytes=58659
+
+[4/11] cloudflared Binary & Version
+STATUS: TUNNEL_NOT_CONFIGURED (cloudflared binary not installed)
+
+[5/11] Tunnel Running State & Origin Staleness
+STATUS: TUNNEL_NOT_CONFIGURED (no cloudflared binary)
+recorded_last_backend_origin: http://127.0.0.1:18181/op
+
+[6/11] DNS Resolution
+127.0.0.1       localhost
+127.0.0.1       localhost
+
+[7/11] TLS Certificate Validation
+API: non-HTTPS scheme (http://127.0.0.1:18181) — skipped TLS check
+PAGES: non-HTTPS scheme (http://127.0.0.1:18182) — skipped TLS check
+
+[8/11] Cloudflare Pages Artifacts & Root Reachability
+Local Pages Artifact Check: PASS
+=== Round 7 Fail-Closed Pages Artifact Verification ===
+FILE OK: /tmp/fvcalc_r7_e2e_8eU4df/_headers (684 bytes, sha256=6fa1555f7519)
+FILE OK: /tmp/fvcalc_r7_e2e_8eU4df/404.html (1402 bytes, sha256=053c3ae9eae5)
+FILE OK: /tmp/fvcalc_r7_e2e_8eU4df/DEPLOYMENT_INFO.txt (1925 bytes, sha256=554a2e40aec7)
+PAGES_INDEX_READY: index.html (40593 bytes, sha256=5f8545b146fe), _headers (sha256=6fa1555f7519), op=http://127.0.0.1:18181/op, convert=http://127.0.0.1:18181/convert, keys=50, ext_refs=0, files=['404.html', 'DEPLOYMENT_INFO.txt', '_headers', 'index.html']
+Pages GET http://127.0.0.1:18182/ -> HTTP=200 | cf-ray: NONE
+Content-type: text/html
+Pages leak probe GET http://127.0.0.1:18182/main.c -> HTTP=404 (expected 404)
+
+[9/11] Public HTTPS API (/ /op /convert)
+API GET / -> HTTP=200 | cf-ray: NONE
+API POST /op -> HTTP=200, exact_3_10_present=1
+API POST /convert -> HTTP=200, exact_254_present=1
+
+[10/11] Public Form -> Backend End-to-End Parity
+STATUS: PASS (Pages form action & CSP match public API, /op and /convert verified)
+
+[11/11] Final Diagnostic Summary
+OVERALL: ISSUES_DETECTED
+CODES: TUNNEL_NOT_CONFIGURED
+DIAG_STAGED_EXIT=1

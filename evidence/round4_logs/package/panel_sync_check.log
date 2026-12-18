@@ -1,0 +1,2 @@
+=== Panel Sync Check ===
+PANEL_SYNC=PASS (diff -u exit 0, 0 bytes difference)

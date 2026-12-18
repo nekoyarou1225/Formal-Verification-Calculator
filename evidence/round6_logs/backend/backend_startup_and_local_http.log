@@ -1,0 +1,49 @@
+=== Round 6 Backend Startup, Live Diagnose & Shutdown Diagnose ===
+UTC: 2026-12-18T08:43:51Z
+--- Running Backend Diagnose ---
+=== Formal Verification Calculator — Cloudflare & Backend Diagnostics ===
+UTC: 2026-12-18T08:43:51Z
+
+[Section A] Local Backend (http://127.0.0.1:45400)
+STATUS: PASS (GET http://127.0.0.1:45400/ -> HTTP 200, bytes=50574)
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Cache-Control: no-store
+
+[Section B] Local API Endpoints (/op and /convert)
+POST http://127.0.0.1:45400/op -> HTTP=200, exact_1_2_present=1, bytes=57653
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+Cache-Control: no-store
+POST http://127.0.0.1:45400/convert -> HTTP=200, exact_25_4_present=1, bytes=58866
+
+[Section C] Cloudflare Tunnel
+STATUS: TUNNEL_NOT_CONFIGURED (cloudflared binary not installed)
+
+[Section D] Public HTTPS API
+STATUS: NEEDS_DOMAIN_CONFIGURATION (--api-url not configured)
+
+[Section E] Cloudflare Pages Frontend
+STATUS: NEEDS_DOMAIN_CONFIGURATION (--pages-url not configured)
+
+--- Stopped Backend Diagnose (Negative Check) ---
+=== Formal Verification Calculator — Cloudflare & Backend Diagnostics ===
+UTC: 2026-12-18T08:43:51Z
+
+[Section A] Local Backend (http://127.0.0.1:45400)
+STATUS: BACKEND_PROCESS_STOPPED (no fvcalc process and 127.0.0.1:45400 closed)
+
+[Section B] Local API Endpoints (/op and /convert)
+SKIPPED: BACKEND_PORT_CLOSED
+
+[Section C] Cloudflare Tunnel
+STATUS: TUNNEL_NOT_CONFIGURED (cloudflared binary not installed)
+
+[Section D] Public HTTPS API
+STATUS: NEEDS_DOMAIN_CONFIGURATION (--api-url not configured)
+
+[Section E] Cloudflare Pages Frontend
+STATUS: NEEDS_DOMAIN_CONFIGURATION (--pages-url not configured)
+

@@ -1,0 +1,9 @@
+# Round 4 Pre-Baseline & Input Archive Note
+
+Status: EXTRACTED_WORKSPACE_NO_RAW_ZIP_IN_APPLET
+Reason: No raw `.zip` archive file is stored inside `/app/applet`. The extracted pre-Round-4 workspace baseline (all 57 files present before Round 4 edits, excluding `.git/`, `.aistudio/`, and `node_modules/`) was hashed before any Round 4 modification.
+
+- Pre-Round-4 baseline manifest: `evidence/round4_logs/manifest/round4_before_sha256.txt` (57 files)
+- Round 3 manifest reconciliation: `evidence/round4_logs/manifest/round3_manifest_reconciliation.txt`
+- Post-Round-4 final manifest: `evidence/round4_logs/manifest/round4_after_sha256.txt`
+- Diff summary: `evidence/round4_logs/manifest/changed_files.txt`

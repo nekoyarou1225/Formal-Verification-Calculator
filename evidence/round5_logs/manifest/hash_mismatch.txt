@@ -1,0 +1,2 @@
+# Hash mismatches vs Round 4 after_sha256 before Round 5 edits
+NONE (100% match with round4_after_sha256.txt)

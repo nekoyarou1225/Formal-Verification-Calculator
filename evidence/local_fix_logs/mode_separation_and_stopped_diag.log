@@ -1,0 +1,65 @@
+--- Production verifier rejecting deploy/local/index.html (expect PAGES_ARTIFACT_INVALID, exit!=0) ---
+=== Round 8 Fail-Closed Pages Artifact Verification (mode=production) ===
+ALLOWLIST_FILE_OK: _headers (652 bytes, sha256=c54e5d07be16)
+ALLOWLIST_FILE_OK: 404.html (1402 bytes, sha256=053c3ae9eae5)
+ALLOWLIST_FILE_OK: DEPLOYMENT_INFO.txt (1766 bytes, sha256=013b09b71e15)
+ALLOWLIST_FILE_OK: index.html (40674 bytes, sha256=ae49aed248fe)
+PAGES_ARTIFACT_INVALID: staging/local artifact rejected in production mode (non_prod_meta=True, modes=['local-file'], scheme=http, host=127.0.0.1)
+REJECT_LOCAL_IN_PROD_EXIT=24
+--- Cloudflare Production Mode artifact check (offline build into temp stage, zero localhost/127.0.0.1) ---
+=== Round 8 Fail-Closed Pages Artifact Verification (mode=production) ===
+ALLOWLIST_FILE_OK: _headers (728 bytes, sha256=0d90e4f1a064)
+ALLOWLIST_FILE_OK: 404.html (1402 bytes, sha256=053c3ae9eae5)
+ALLOWLIST_FILE_OK: DEPLOYMENT_INFO.txt (1766 bytes, sha256=013b09b71e15)
+ALLOWLIST_FILE_OK: index.html (40752 bytes, sha256=3098ce90c546)
+PAGES_INDEX_READY: mode=production, index.html (40752 bytes, sha256=3098ce90c546), _headers (sha256=0d90e4f1a064), op=https://sample-stage-check.trycloudflare.com/op, convert=https://sample-stage-check.trycloudflare.com/convert, keys=50, ext_refs=0, files=['404.html', 'DEPLOYMENT_INFO.txt', '_headers', 'index.html']
+=== Round 8 Fail-Closed Pages Artifact Verification (mode=production) ===
+ALLOWLIST_FILE_OK: _headers (728 bytes, sha256=0d90e4f1a064)
+ALLOWLIST_FILE_OK: 404.html (1402 bytes, sha256=053c3ae9eae5)
+ALLOWLIST_FILE_OK: DEPLOYMENT_INFO.txt (1766 bytes, sha256=013b09b71e15)
+ALLOWLIST_FILE_OK: index.html (40752 bytes, sha256=3098ce90c546)
+PAGES_INDEX_READY: mode=production, index.html (40752 bytes, sha256=3098ce90c546), _headers (sha256=0d90e4f1a064), op=https://sample-stage-check.trycloudflare.com/op, convert=https://sample-stage-check.trycloudflare.com/convert, keys=50, ext_refs=0, files=['404.html', 'DEPLOYMENT_INFO.txt', '_headers', 'index.html']
+PAGES_INDEX_READY (mode=production): /tmp/fvcalc_prod_chk_Jh4M8K/index.html (sha256=3098ce90c5469da397a1bb5c4fc7863be75653a0a2a25785542166ee196f9f26), _headers (sha256=0d90e4f1a064a50c619afb24b21f57366a3ad5fe8e0105234c751e7dee35fc29), state=/tmp/fvcalc_prod_state.txt -> https://sample-stage-check.trycloudflare.com/op
+PROD_BUILD_EXIT=0
+0
+PROD_HTML_LOCALHOST_TOKENS=0
+--- Diagnose stopped local server (127.0.0.1:18995) ---
+=== Formal Verification Calculator — Round 8 11-Step Diagnostics ===
+UTC: 2026-12-18T09:14:33Z
+
+[1/11] [LOCAL HTTP] Backend Process & Port (http://127.0.0.1:18995)
+STATUS: BACKEND_NOT_RUNNING | BACKEND_PROCESS_STOPPED | BACKEND_PORT_CLOSED | BACKEND_CONNECTION_REFUSED (127.0.0.1:18995)
+
+[2/11] [LOCAL HTTP] Backend GET http://127.0.0.1:18995/
+STATUS: BACKEND_PORT_CLOSED (skipped local GET)
+
+[3/11] [LOCAL HTTP] Backend POST /op & POST /convert
+STATUS: BACKEND_UNREACHABLE (skipped local POST tests)
+
+[4/11] cloudflared Binary & Version
+STATUS: TUNNEL_NOT_CONFIGURED (cloudflared binary not installed)
+
+[5/11] Tunnel Running State & External Origin State
+STATUS: TUNNEL_NOT_CONFIGURED
+
+[6/11] [PUBLIC HTTPS] DNS Resolution
+STATUS: NEEDS_BACKEND_ORIGIN / PUBLIC_HTTPS_UNVERIFIED (no public --api-url or --pages-url specified)
+
+[7/11] [PUBLIC HTTPS] TLS Certificate Validation
+STATUS: PUBLIC_HTTPS_UNVERIFIED
+
+[8/11] Pages Artifacts, Allowlist & Root Reachability
+STATUS: PAGES_INDEX_MISSING (/app/applet/deploy/cloudflare/pages/index.html absent)
+Public Cloudflare Pages (UNSET): CLOUDFLARE_PAGES_NOT_DEPLOYED / PUBLIC_HTTPS_UNVERIFIED
+
+[9/11] [PUBLIC HTTPS] Tunnel / API Endpoints (/ /op /convert)
+STATUS: PUBLIC_HTTPS_UNVERIFIED (--api-url not configured)
+
+[10/11] [PUBLIC HTTPS] Pages -> Public Tunnel End-to-End Parity
+STATUS: PUBLIC_HTTPS_UNVERIFIED / END_TO_END_FAILED (requires live HTTPS Pages AND live HTTPS API)
+
+[11/11] Final Diagnostic Summary
+PASS_TOKENS: NONE
+OVERALL: INCOMPLETE_OR_BLOCKED
+ISSUE_CODES: BACKEND_NOT_RUNNING BACKEND_PORT_CLOSED BACKEND_CONNECTION_REFUSED TUNNEL_NOT_CONFIGURED PUBLIC_HTTPS_UNVERIFIED PAGES_INDEX_MISSING CLOUDFLARE_PAGES_NOT_DEPLOYED
+DIAG_STOPPED_EXIT=1

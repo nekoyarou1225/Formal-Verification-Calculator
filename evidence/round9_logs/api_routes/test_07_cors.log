@@ -1,0 +1,30 @@
+=== TEST-07: CORS & Zero-JS Form Navigation Verification ===
+HTTP/1.1 405 Method Not Allowed
+Server: nginx/1.22.1
+Date: Fri, 18 Dec 2026 10:32:48 GMT
+Content-Type: text/plain; charset=utf-8
+Content-Length: 23
+Connection: keep-alive
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+
+405 Method Not Allowed
+
+HTTP/1.1 405 Method Not Allowed
+Server: nginx/1.22.1
+Date: Fri, 18 Dec 2026 10:32:48 GMT
+Content-Type: text/plain; charset=utf-8
+Content-Length: 23
+Connection: keep-alive
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+
+405 Method Not Allowed
+
+CORS_ANALYSIS: frozen http.c emits HTTP 405 on OPTIONS and zero Access-Control-Allow-Origin headers (wildcard * forbidden). Zero-JS HTML <form method=post> uses browser navigation rather than XHR/fetch preflight.

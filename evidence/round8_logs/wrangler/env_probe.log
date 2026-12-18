@@ -1,0 +1,26 @@
+UTC: 2026-12-18T09:07:19Z
+TOOL_PRESENT: gcc -> /usr/bin/gcc
+TOOL_PRESENT: python3 -> /usr/bin/python3
+TOOL_PRESENT: curl -> /usr/bin/curl
+TOOL_PRESENT: openssl -> /usr/bin/openssl
+TOOL_PRESENT: getent -> /usr/bin/getent
+TOOL_MISSING: cloudflared
+TOOL_MISSING: wrangler
+TOOL_PRESENT: npx -> /usr/local/bin/npx
+TOOL_PRESENT: node -> /usr/local/bin/node
+TOOL_PRESENT: npm -> /usr/local/bin/npm
+TOOL_MISSING: dig
+TOOL_MISSING: nslookup
+TOOL_MISSING: chromium
+TOOL_MISSING: google-chrome
+TOOL_MISSING: playwright
+TOOL_MISSING: systemctl
+--- wrangler check ---
+WRANGLER_NOT_INSTALLED
+npm error npx canceled due to missing packages and no YES option: ["wrangler@4.176.0"]
+npm error A complete log of this run can be found in: /home/appuser/.npm/_logs/2026-12-18T09_07_19_876Z-debug-0.log
+NPX_LOCAL_WRANGLER_NOT_INSTALLED
+--- cloudflared check ---
+TUNNEL_NOT_CONFIGURED (cloudflared absent)
+--- Relevant env var NAMES only (zero secret values) ---
+ENV_VARS_PRESENT=NONE

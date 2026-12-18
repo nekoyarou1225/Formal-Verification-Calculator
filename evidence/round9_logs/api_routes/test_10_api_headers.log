@@ -1,0 +1,46 @@
+=== TEST-10: API Security Headers Verification ===
+--- Headers on GET / ---
+HTTP/1.1 200 OK
+Server: nginx/1.22.1
+Date: Fri, 18 Dec 2026 10:32:48 GMT
+Content-Type: text/html; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Vary: Accept-Encoding
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+Content-Security-Policy: frame-ancestors 'self' https://aistudio.google.com https://makersuite.google.com https://aistudio.corp.google.com https://aistudio-prod.corp.google.com https://aistudio-preprod.corp.google.com https://aistudio-staging.corp.google.com https://aistudio-autopush.corp.google.com https://aistudio-dev.corp.google.com https://aistudio-internal.corp.google.com https://aistudio-preprod-internal.corp.google.com https://aistudio-staging-internal.corp.google.com https://aistudio-autopush-internal.corp.google.com https://aistudio-dev-internal.corp.google.com https://localhost.corp.google.com:26001;
+
+--- Headers on POST /op ---
+HTTP/1.1 200 OK
+Server: nginx/1.22.1
+Date: Fri, 18 Dec 2026 10:32:48 GMT
+Content-Type: text/html; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Vary: Accept-Encoding
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+Content-Security-Policy: frame-ancestors 'self' https://aistudio.google.com https://makersuite.google.com https://aistudio.corp.google.com https://aistudio-prod.corp.google.com https://aistudio-preprod.corp.google.com https://aistudio-staging.corp.google.com https://aistudio-autopush.corp.google.com https://aistudio-dev.corp.google.com https://aistudio-internal.corp.google.com https://aistudio-preprod-internal.corp.google.com https://aistudio-staging-internal.corp.google.com https://aistudio-autopush-internal.corp.google.com https://aistudio-dev-internal.corp.google.com https://localhost.corp.google.com:26001;
+
+--- Headers on POST /convert ---
+HTTP/1.1 200 OK
+Server: nginx/1.22.1
+Date: Fri, 18 Dec 2026 10:32:48 GMT
+Content-Type: text/html; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Vary: Accept-Encoding
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+Content-Security-Policy: frame-ancestors 'self' https://aistudio.google.com https://makersuite.google.com https://aistudio.corp.google.com https://aistudio-prod.corp.google.com https://aistudio-preprod.corp.google.com https://aistudio-staging.corp.google.com https://aistudio-autopush.corp.google.com https://aistudio-dev.corp.google.com https://aistudio-internal.corp.google.com https://aistudio-preprod-internal.corp.google.com https://aistudio-staging-internal.corp.google.com https://aistudio-autopush-internal.corp.google.com https://aistudio-dev-internal.corp.google.com https://localhost.corp.google.com:26001;
+

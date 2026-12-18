@@ -1,0 +1,4 @@
+=== Round 5 --emit-panel vs index.html Sync Check ===
+UTC: 2026-12-18T08:28:58Z
+Command: diff -u index.html <(/tmp/fvcalc_r5_hardened --emit-panel 'https://YOUR-BACKEND.example/op')
+Status: EXACT_ZERO_DIFF (0 bytes difference)

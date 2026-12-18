@@ -1,0 +1,17 @@
+=== Round 7 Environment & Cloudflare CLI Probe (UTC: 2026-12-18T08:53:34Z) ===
+gcc: /usr/bin/gcc
+curl: /usr/bin/curl
+openssl: /usr/bin/openssl
+cloudflared: MISSING
+wrangler: MISSING
+dig: MISSING
+nslookup: MISSING
+getent: /usr/bin/getent
+systemctl: MISSING
+docker: MISSING
+python3: /usr/bin/python3
+chromium: MISSING
+google-chrome: MISSING
+playwright: MISSING
+cloudflared extra paths: NONE
+Env vars matching Cloudflare/FVCALC (names only): NONE

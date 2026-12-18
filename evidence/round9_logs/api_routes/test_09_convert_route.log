@@ -1,0 +1,40 @@
+=== TEST-09: /convert Route & HTTP Method Matrix ===
+--- GET /convert (expected 404 per http.c:596-600) ---
+HTTP/1.1 404 Not Found
+Server: nginx/1.22.1
+Date: Fri, 18 Dec 2026 10:32:48 GMT
+Content-Type: text/plain; charset=utf-8
+Content-Length: 14
+Connection: keep-alive
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+
+404 Not Found
+
+--- POST /convert (10 in -> mm, expected HTTP 200 with exact 254) ---
+HTTP/1.1 200 OK
+Server: nginx/1.22.1
+Date: Fri, 18 Dec 2026 10:32:48 GMT
+Content-Type: text/html; charset=utf-8
+Transfer-Encoding: chunked
+Connection: keep-alive
+Vary: Accept-Encoding
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Referrer-Policy: no-referrer
+Cache-Control: no-store
+Content-Security-Policy: frame-ancestors 'self' https://aistudio.google.com https://makersuite.google.com https://aistudio.corp.google.com https://aistudio-prod.corp.google.com https://aistudio-preprod.corp.google.com https://aistudio-staging.corp.google.com https://aistudio-autopush.corp.google.com https://aistudio-dev.corp.google.com https://aistudio-internal.corp.google.com https://aistudio-preprod-internal.corp.google.com https://aistudio-staging-internal.corp.google.com https://aistudio-autopush-internal.corp.google.com https://aistudio-dev-internal.corp.google.com https://localhost.corp.google.com:26001;
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Formal Verification Calculator — 検証結果</title>
+<input class="expr-input" type="text" name="expr" value="(10) * (254 / 10000) / (1 / 1000)" placeholder="例: sin(pi / 6) + 0.1 + 0.2" autocomplete="off" aria-label="数式入力欄">
+<div class="display-preview"><span class="display-preview-label">厳密有理数 (系統B)</span><span class="display-preview-val">254</span></div>
+<option value="in" selected>in (インチ = 0.0254m)</option>

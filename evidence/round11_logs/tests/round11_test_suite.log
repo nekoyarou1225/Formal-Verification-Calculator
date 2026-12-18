@@ -1,0 +1,50 @@
+bash tests/run_round11_tests.sh
+=== Formal Verification Calculator — Round 11 Verification Suite (TEST-01..42) ===
+UTC=2026-12-18T11:23:49Z
+--- Inherited Round 10 Suite (TEST-01..TEST-27) ---
+[PASS   ] TEST-01  : Linux x86-64 environment verified (Linux x86_64)
+[PASS   ] TEST-02  : GCC present (gcc (Debian 12.2.0-14+deb12u1) 12.2.0)
+[PASS   ] TEST-03  : GNU assembler (as) present (GNU assembler (GNU Binutils for Debian) 2.40)
+[PASS   ] TEST-04  : GNU linker (ld) present (GNU ld (GNU Binutils for Debian) 2.40)
+[PASS   ] TEST-05  : GNU make present (GNU Make 4.3)
+[PASS   ] TEST-06  : make clean/all built ./fvcalc cleanly (0 warnings)
+[PASS   ] TEST-07  : ./fvcalc --selftest passed (SUMMARY: PASS=2774 FAIL=0 BLOCKED=4)
+[PASS   ] TEST-23  : Math engine regressions verified in --selftest (BigInt/BigRat/trig/limits)
+[PASS   ] TEST-24  : Independent 2-system V&V verified in --selftest (PASS / PRECISION_DRIFT)
+[PASS   ] TEST-25  : 629 exhaustive unit conversion pairs + absolute zero verified in --selftest
+[PASS   ] TEST-26  : x86-64 SHA-256 + RFC 4231 HMAC-SHA256 + tamper/lock Fail-Closed verified
+[PASS   ] TEST-08  : scripts/start.sh started fvcalc cleanly on 127.0.0.1:27396
+[PASS   ] TEST-09  : status.sh verified 127.0.0.1:27396 TCP+HTTP BACKEND_READY
+[PASS   ] TEST-10  : GET http://127.0.0.1:27396/ returned 200 OK UI
+[PASS   ] TEST-11  : POST /op ('0.1 + 0.2') returned exact '3/10'
+[PASS   ] TEST-12  : POST /convert ('10 in -> mm') returned exact '254'
+[PASS   ] TEST-14  : Double start on same port rejected (ALREADY_RUNNING)
+[PASS   ] TEST-15  : Port conflict detected cleanly (PORT_IN_USE)
+[PASS   ] TEST-13  : scripts/stop.sh cleanly terminated only target fvcalc & released port
+[PASS   ] TEST-16  : Secret/symlink scan passed (0 leaks, 0 symlinks)
+[PASS   ] TEST-18  : .gitignore verified covering .env*, *.key, *.pem, audit/, fvcalc, *.o, run/, public/, .aistudio/
+[PASS   ] TEST-17  : GitHub repository core files present (LICENSE/SECURITY/CONTRIBUTING/CHANGELOG/Makefile/README/docs)
+[PASS   ] TEST-19  : README.md commands verified against Makefile & scripts/
+[PASS   ] TEST-20  : USER_GUIDE_JA.md covers all 18 chapters and valid paths
+[PASS   ] TEST-21  : Chapter 17 command quick-reference consistent with real scripts/Makefile
+[PASS   ] TEST-22  : 19/19 frozen files byte-identical across Round 10 (18/18 C11/ASM match Round 9 manifest; index.html updated pre-R10 per user request)
+[PASS   ] TEST-27  : Cloudflare 404.html completely retired from pages/, allowlist, _headers, preflight, and build output
+
+--- Round 11 Verification & Supply-Chain Security Checks (TEST-28..TEST-42) ---
+[PASS   ] TEST-28  : setup.sh rejects missing python3 (rc=13) and passes with python3 present
+[PASS   ] TEST-29  : Python 3 requirement & C11-vs-scripts separation consistent across setup/README/docs/SECURITY/CONTRIBUTING
+[PASS   ] TEST-30  : Round 11 github_publish_inventory.txt integrity verified (total=224, 0 duplicates, 0 missing)
+[PASS   ] TEST-31  : Manifest strictly excludes .aistudio/, public/, .env*, *.key, *.pem, audit/, fvcalc, *.o, run/, state/, 404.html
+[PASS   ] TEST-32  : Local .aistudio/ (8 files) & public/ (2 files) preserved intact; completely excluded from clean export
+[PASS   ] TEST-33  : Workspace audit PASS; --staged on uninitialized root honestly returns BLOCKED (rc=20)
+[PASS   ] TEST-34  : Isolated Git staging (.gitignore active even with .aistudio/ & public/ present) passed --staged 1:1 audit
+[PASS   ] TEST-35  : Negative staged tests rejected .key file (rc=1), secret token (rc=1), and unmanifested file (rc=1)
+[PASS   ] TEST-36  : Negative tests rejected workspace symlink (rc=1), staged mode 120000 symlink (rc=1), and FIFO (rc=1)
+[PASS   ] TEST-37  : Isolated git clone reproduction: setup.sh -> make -> ./fvcalc --selftest (PASS=2774 FAIL=0 BLOCKED=4)
+[PASS   ] TEST-38  : Clean-clone HTTP lifecycle PASS (start/status/GET/POST op+convert/double-start reject/0.0.0.0 reject/stop/audit on port 41736)
+[PASS   ] TEST-39  : LICENSE kept UNDECIDED; publication vs license vs third-party reuse cleanly separated in README/docs
+[PASS   ] TEST-40  : Retired Cloudflare 404.html completely absent from active pages/, allowlist, _headers, DEPLOYMENT_INFO, preflight, build script, and README
+[PASS   ] TEST-41  : 19/19 frozen files byte-identical (Round 10 end == Round 11 start == live workspace)
+[PASS   ] TEST-42  : Makefile verify, README, and docs aligned on Round 11 commands
+
+ROUND11_TEST_SUMMARY: PASS=42 FAIL=0 BLOCKED=0 TOTAL=42

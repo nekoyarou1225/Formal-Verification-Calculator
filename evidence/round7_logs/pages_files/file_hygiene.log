@@ -1,0 +1,13 @@
+OK deploy/cloudflare/DEPLOY_GUIDE_JA.md bytes=11997 sha256=3dd13c059234
+OK deploy/cloudflare/pages/404.html bytes=1402 sha256=053c3ae9eae5
+OK deploy/cloudflare/pages/DEPLOYMENT_INFO.txt bytes=1925 sha256=554a2e40aec7
+OK deploy/cloudflare/pages/_headers bytes=652 sha256=c54e5d07be16
+OK deploy/cloudflare/tunnel/config.yml.example bytes=1286 sha256=87b467c9c504
+OK deploy/linux/fvcalc.service.example bytes=2179 sha256=d0bca7d59c8e
+OK scripts/build-cloudflare-pages.sh bytes=8815 sha256=ccaaf6f9366e
+OK scripts/cloudflare-diagnose.sh bytes=18260 sha256=122e929bf556
+OK scripts/cloudflare-pages-preflight.sh bytes=4238 sha256=c8e71f5760aa
+OK scripts/cloudflare-quick-tunnel-check.sh bytes=6818 sha256=db2b1ef1fd9a
+OK scripts/verify-pages-artifacts.py bytes=8934 sha256=dde25d323451
+OK README.md bytes=12608 sha256=d3d121cf1b7e
+CHECKED_FILES=12 ERRORS=0

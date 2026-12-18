@@ -1,0 +1,18 @@
+=== Round 6 Files, Encoding, Line-Endings & Reference Audit ===
+UTC: 2026-12-18T08:43:43Z
+=== Round 6 File Hygiene & Pages Artifact Verification ===
+FILE OK: index.html (40613 bytes, UTF-8, LF, sha256=7f995ac4c7a7)
+FILE OK: README.md (11133 bytes, UTF-8, LF, sha256=db1f8466a6ec)
+FILE OK: deploy/cloudflare/pages/_headers (652 bytes, UTF-8, LF, sha256=c54e5d07be16)
+FILE OK: deploy/cloudflare/pages/404.html (1402 bytes, UTF-8, LF, sha256=053c3ae9eae5)
+FILE OK: deploy/cloudflare/pages/DEPLOYMENT_INFO.txt (1233 bytes, UTF-8, LF, sha256=8996335d64eb)
+FILE OK: deploy/cloudflare/tunnel/config.yml.example (917 bytes, UTF-8, LF, sha256=f06fb015ccc1)
+FILE OK: deploy/linux/fvcalc.service.example (2179 bytes, UTF-8, LF, sha256=d0bca7d59c8e)
+FILE OK: deploy/cloudflare/DEPLOY_GUIDE_JA.md (8057 bytes, UTF-8, LF, sha256=693d73432ab3)
+FILE OK: scripts/build-cloudflare-pages.sh (7482 bytes, UTF-8, LF, sha256=d9e6457692cd)
+FILE OK: scripts/cloudflare-diagnose.sh (7969 bytes, UTF-8, LF, sha256=d56cd03aaa8a)
+FILE OK: scripts/verify-pages-artifacts.py (5311 bytes, UTF-8, LF, sha256=d8deb276ec29)
+Pages output files: ['404.html', 'DEPLOYMENT_INFO.txt', '_headers']
+NOTE: deploy/cloudflare/pages/index.html absent -> NEEDS_DOMAIN_CONFIGURATION (fail-closed until real backend origin provided)
+Root index.html intact check PASS: form_actions=['https://YOUR-BACKEND.example/op'] ext_refs=0 (inline CSS, Zero-JS)
+

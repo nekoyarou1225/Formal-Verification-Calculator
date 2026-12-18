@@ -1,0 +1,12 @@
+UTC: 2026-12-18T09:10:35Z
+--- Forbidden files in deploy/cloudflare/pages ---
+total 5
+drwxr-xr-x 1 appuser appuser  100 Dec 18 08:38 .
+drwxr-xr-x 1 appuser appuser  100 Dec 18 08:38 ..
+-rw-r--r-- 1 appuser appuser 1402 Dec 18 08:38 404.html
+-rw-r--r-- 1 appuser appuser 1766 Dec 18 09:09 DEPLOYMENT_INFO.txt
+-rw-r--r-- 1 appuser appuser  652 Dec 18 08:38 _headers
+--- Secret & CORS wildcard scan ---
+SECRET_PATTERN_MATCHES=0
+--- Verify zero <REAL-DOMAIN> or <TUNNEL_UUID> placeholders ---
+scripts/verify-pages-artifacts.py:207:            for bad in ("YOUR-BACKEND.example", "YOUR-DOMAIN.example", "<REAL-DOMAIN>", "REPLACE_WITH_"):

@@ -1,0 +1,105 @@
+=== TEST-01: Placeholder URL Detection ===
+--- Probe: https://your-backend.example/op ---
+=== Round 9 — 10-Stage Backend & DNS Connection Diagnostics ===
+UTC=2026-12-18T10:31:54Z
+MODE=CLOUDFLARE_PRODUCTION_MODE ORIGIN_SCHEME=https
+
+[Stage 1/10] URL設定検査
+STAGE_STATUS: PLACEHOLDER_URL_DETECTED
+
+--- ユーザー向け診断メッセージ（秘密情報・内部構成非開示） ---
+「仮のバックエンドURLが検出されました。実際の接続先を設定してください」
+状態：PLACEHOLDER_URL_DETECTED
+原因：プレースホルダー（例: your-backend.example / example.com 等）が残っています。
+確認事項：
+- ローカル直接起動には deploy/local/index.html (http://127.0.0.1:8080) を使用する。
+- 本番公開時は実在する管理下の HTTPS バックエンドドメインを設定する。
+--------------------------------------------------------------
+EXIT_CODE=11
+--- Probe: https://YOUR_BACKEND_URL/op ---
+=== Round 9 — 10-Stage Backend & DNS Connection Diagnostics ===
+UTC=2026-12-18T10:31:55Z
+MODE=CLOUDFLARE_PRODUCTION_MODE ORIGIN_SCHEME=https
+
+[Stage 1/10] URL設定検査
+STAGE_STATUS: PLACEHOLDER_URL_DETECTED
+
+--- ユーザー向け診断メッセージ（秘密情報・内部構成非開示） ---
+「仮のバックエンドURLが検出されました。実際の接続先を設定してください」
+状態：PLACEHOLDER_URL_DETECTED
+原因：プレースホルダー（例: your-backend.example / example.com 等）が残っています。
+確認事項：
+- ローカル直接起動には deploy/local/index.html (http://127.0.0.1:8080) を使用する。
+- 本番公開時は実在する管理下の HTTPS バックエンドドメインを設定する。
+--------------------------------------------------------------
+EXIT_CODE=11
+--- Probe: https://example.com/op ---
+=== Round 9 — 10-Stage Backend & DNS Connection Diagnostics ===
+UTC=2026-12-18T10:31:55Z
+MODE=CLOUDFLARE_PRODUCTION_MODE ORIGIN_SCHEME=https
+
+[Stage 1/10] URL設定検査
+STAGE_STATUS: PLACEHOLDER_URL_DETECTED
+
+--- ユーザー向け診断メッセージ（秘密情報・内部構成非開示） ---
+「仮のバックエンドURLが検出されました。実際の接続先を設定してください」
+状態：PLACEHOLDER_URL_DETECTED
+原因：プレースホルダー（例: your-backend.example / example.com 等）が残っています。
+確認事項：
+- ローカル直接起動には deploy/local/index.html (http://127.0.0.1:8080) を使用する。
+- 本番公開時は実在する管理下の HTTPS バックエンドドメインを設定する。
+--------------------------------------------------------------
+EXIT_CODE=11
+
+=== TEST-02: Unset / Empty URL Detection ===
+--- Mode: CLOUDFARE_STAGING_MODE (empty url) ---
+=== Round 9 — 10-Stage Backend & DNS Connection Diagnostics ===
+UTC=2026-12-18T10:31:55Z
+MODE=CLOUDFARE_STAGING_MODE ORIGIN_SCHEME=https
+
+[Stage 1/10] URL設定検査
+STAGE_STATUS: URL_NOT_CONFIGURED
+
+--- ユーザー向け診断メッセージ（秘密情報・内部構成非開示） ---
+「バックエンドURLが設定されていません」
+状態：URL_NOT_CONFIGURED
+原因：接続先のバックエンドURLが空または未設定です。
+確認事項：
+- ローカル検証時は http://127.0.0.1:8080 を設定・起動しているか。
+- ステージング/本番公開時は管理下の HTTPS バックエンドURLを設定したか。
+--------------------------------------------------------------
+EXIT_CODE=10
+--- Mode: CLOUDFLARE_PRODUCTION_MODE (empty url) ---
+=== Round 9 — 10-Stage Backend & DNS Connection Diagnostics ===
+UTC=2026-12-18T10:31:55Z
+MODE=CLOUDFLARE_PRODUCTION_MODE ORIGIN_SCHEME=https
+
+[Stage 1/10] URL設定検査
+STAGE_STATUS: URL_NOT_CONFIGURED
+
+--- ユーザー向け診断メッセージ（秘密情報・内部構成非開示） ---
+「バックエンドURLが設定されていません」
+状態：URL_NOT_CONFIGURED
+原因：接続先のバックエンドURLが空または未設定です。
+確認事項：
+- ローカル検証時は http://127.0.0.1:8080 を設定・起動しているか。
+- ステージング/本番公開時は管理下の HTTPS バックエンドURLを設定したか。
+--------------------------------------------------------------
+EXIT_CODE=10
+--- Mode: LOCAL_HTTP_MODE (empty url) ---
+=== Round 9 — 10-Stage Backend & DNS Connection Diagnostics ===
+UTC=2026-12-18T10:31:55Z
+MODE=LOCAL_HTTP_MODE ORIGIN_SCHEME=https
+
+[Stage 1/10] URL設定検査
+STAGE_STATUS: URL_NOT_CONFIGURED
+
+--- ユーザー向け診断メッセージ（秘密情報・内部構成非開示） ---
+「バックエンドURLが設定されていません」
+状態：URL_NOT_CONFIGURED
+原因：接続先のバックエンドURLが空または未設定です。
+確認事項：
+- ローカル検証時は http://127.0.0.1:8080 を設定・起動しているか。
+- ステージング/本番公開時は管理下の HTTPS バックエンドURLを設定したか。
+--------------------------------------------------------------
+EXIT_CODE=10

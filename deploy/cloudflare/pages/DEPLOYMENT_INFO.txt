@@ -1,0 +1,29 @@
+Formal Verification Calculator — Cloudflare Pages Public Directory
+===================================================================
+
+Status: PAGES_INDEX_MISSING / NEEDS_BACKEND_ORIGIN (until real HTTPS Origin URL is supplied)
+Strict Allowlist (ONLY these 3 files permitted in deploy/cloudflare/pages/; 404.html retired):
+  - index.html
+  - _headers
+  - DEPLOYMENT_INFO.txt
+
+Prohibited in Pages Public Directory:
+  - Any hidden file (including .env*, .last_backend_origin, .git), backups, logs, keys, *.c/*.h/*.S/*.o/*.so, symlinks, hardlinks, FIFOs, devices.
+  - External origin state MUST live outside public dir: deploy/cloudflare/state/backend_origin.txt
+
+Production vs Staging Isolation:
+  - Production (`--mode production`): HTTPS only, resolvable global DNS, live HTTP 200 & TLS required, outputs to deploy/cloudflare/pages/.
+  - Staging (`--mode staging`): loopback ONLY (`127.0.0.1`, `localhost`, `::1`), requires `--out-dir /tmp/fvcalc-staging-*`, includes `<meta name="fvcalc-build-mode" content="staging">`, strictly rejected by production deploy/preflight.
+
+Recommended Unified Build & Direct Upload Command:
+  API_ORIGIN="https://actual-name.trycloudflare.com"
+  test -n "$API_ORIGIN"
+  ./scripts/deploy-cloudflare-pages.sh --mode production --backend-op-url "${API_ORIGIN}/op" --build-only
+  # And for authenticated Wrangler Direct Upload:
+  ./scripts/deploy-cloudflare-pages.sh --mode production --backend-op-url "${API_ORIGIN}/op" --project-name YOUR_EXISTING_PROJECT --deploy
+
+Cloudflare Pages Git Integration Build Settings (Fail-Closed):
+  - Root directory: (repository root)
+  - Build command: bash scripts/cloudflare-pages-preflight.sh
+  - Required Environment Variable: FVCALC_BACKEND_OP_URL
+  - Build output directory: deploy/cloudflare/pages

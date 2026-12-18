@@ -1,0 +1,87 @@
+=== TEST-14: User-Facing Redacted Error Display & Stopped-State Diagnostics ===
+--- Case: URL_NOT_CONFIGURED ---
+=== Round 9 — 10-Stage Backend & DNS Connection Diagnostics ===
+UTC=2026-12-18T10:33:16Z
+MODE=CLOUDFLARE_PRODUCTION_MODE ORIGIN_SCHEME=https
+
+[Stage 1/10] URL設定検査
+STAGE_STATUS: URL_NOT_CONFIGURED
+
+--- ユーザー向け診断メッセージ（秘密情報・内部構成非開示） ---
+「バックエンドURLが設定されていません」
+状態：URL_NOT_CONFIGURED
+原因：接続先のバックエンドURLが空または未設定です。
+確認事項：
+- ローカル検証時は http://127.0.0.1:8080 を設定・起動しているか。
+- ステージング/本番公開時は管理下の HTTPS バックエンドURLを設定したか。
+--------------------------------------------------------------
+EXIT_CODE=10 HTML_BYTES=1242
+<h2>確認事項</h2><ul><li>ローカル検証時は http://127.0.0.1:8080 を設定・起動しているか。</li><li>ステージング/本番公開時は管理下の HTTPS バックエンドURLを設定したか。</li></ul>
+--- Case: PLACEHOLDER_URL_DETECTED ---
+=== Round 9 — 10-Stage Backend & DNS Connection Diagnostics ===
+UTC=2026-12-18T10:33:16Z
+MODE=CLOUDFLARE_PRODUCTION_MODE ORIGIN_SCHEME=https
+
+[Stage 1/10] URL設定検査
+STAGE_STATUS: PLACEHOLDER_URL_DETECTED
+
+--- ユーザー向け診断メッセージ（秘密情報・内部構成非開示） ---
+「仮のバックエンドURLが検出されました。実際の接続先を設定してください」
+状態：PLACEHOLDER_URL_DETECTED
+原因：プレースホルダー（例: your-backend.example / example.com 等）が残っています。
+確認事項：
+- ローカル直接起動には deploy/local/index.html (http://127.0.0.1:8080) を使用する。
+- 本番公開時は実在する管理下の HTTPS バックエンドドメインを設定する。
+--------------------------------------------------------------
+EXIT_CODE=11 HTML_BYTES=1346
+<h2>確認事項</h2><ul><li>ローカル直接起動には deploy/local/index.html (http://127.0.0.1:8080) を使用する。</li><li>本番公開時は実在する管理下の HTTPS バックエンドドメインを設定する。</li></ul>
+--- Case: DNS_FAILED ---
+=== Round 9 — 10-Stage Backend & DNS Connection Diagnostics ===
+UTC=2026-12-18T10:33:16Z
+MODE=CLOUDFLARE_PRODUCTION_MODE ORIGIN_SCHEME=https
+
+[Stage 1/10] URL設定検査
+URL_OK: origin=https://nonexistent-fvc-r9-check-99812.com (effective_port=443)
+
+[Stage 2/10] DNS名前解決検査
+DNS_TOOLS: {'dig': 'MISSING', 'nslookup': 'MISSING', 'host': 'MISSING', 'getent': '/usr/bin/getent'}
+DNS_RECORD_TOOL_NOTE: DNS_TOOL_MISSING (dig/nslookup/host unavailable; using libc getent + socket.getaddrinfo)
+A_RECORDS=[] AAAA_RECORDS=[] CNAME_RECORDS=['TOOL_UNAVAILABLE']
+DNS_STATUS: DNS_NAME_NOT_FOUND
+STAGE_STATUS: DNS_FAILED (subsequent HTTP stages halted; never treated as PASS)
+
+--- ユーザー向け診断メッセージ（秘密情報・内部構成非開示） ---
+「バックエンド接続エラー」
+状態：DNS_FAILED
+原因：設定されたバックエンドのホスト名を名前解決できません（DNS_NAME_NOT_FOUND）。
+確認事項：
+- バックエンドURLが正しいか。
+- DNSレコードが設定されているか。
+- ドメインが実際に管理されているか。
+- バックエンドサービスが正しい接続先で公開されているか。
+--------------------------------------------------------------
+EXIT_CODE=15 HTML_BYTES=1300
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action 'none'">
+<title>バックエンド接続エラー (DNS_FAILED)</title>
+<style>
+body{font-family:system-ui,sans-serif;background:#0f172a;color:#e2e8f0;margin:0;padding:2rem;line-height:1.6}
+.card{max-width:640px;margin:2rem auto;background:#1e293b;border:1px solid #ef4444;border-radius:10px;padding:1.5rem}
+h1{margin:0 0 .5rem;font-size:1.25rem;color:#fca5a5}
+code{background:#0f172a;padding:.15rem .4rem;border-radius:4px;color:#fcd34d}
+ul{margin:.75rem 0 0;padding-left:1.25rem}
+</style>
+</head>
+<body>
+<main class="card" role="alert">
+<h1>「バックエンド接続エラー」</h1>
+<p>状態コード: <code>DNS_FAILED</code></p>
+<p>設定されたバックエンドのホスト名を名前解決できません（DNS_NAME_NOT_FOUND）。</p>
+<h2>確認事項</h2><ul><li>バックエンドURLが正しいか。</li><li>DNSレコードが設定されているか。</li><li>ドメインが実際に管理されているか。</li><li>バックエンドサービスが正しい接続先で公開されているか。</li></ul>
+</main>
+</body>
+</html>

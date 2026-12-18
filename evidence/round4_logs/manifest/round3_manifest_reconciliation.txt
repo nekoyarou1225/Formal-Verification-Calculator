@@ -1,0 +1,103 @@
+# Round 3 Manifest Reconciliation & Round 4 Before-Baseline Report
+
+## 1. Comparison: round3_sha256.txt vs round3_sources_sha256.txt vs round4_before_sha256.txt
+[MATCH] README.md
+  round3_sha256.txt        : 8286a2c9eaab351e8ba85d1a059273885ad1ac324a1562fa064d047663cf90d7
+  round3_sources_sha256.txt: 8286a2c9eaab351e8ba85d1a059273885ad1ac324a1562fa064d047663cf90d7
+  round4_before_sha256.txt : 8286a2c9eaab351e8ba85d1a059273885ad1ac324a1562fa064d047663cf90d7
+[MATCH] bignum.c
+  round3_sha256.txt        : a607cdbe65de3c8e6e9e6b4fae5bd5e959de98ae4b3673088d3b949ebadae8a2
+  round3_sources_sha256.txt: a607cdbe65de3c8e6e9e6b4fae5bd5e959de98ae4b3673088d3b949ebadae8a2
+  round4_before_sha256.txt : a607cdbe65de3c8e6e9e6b4fae5bd5e959de98ae4b3673088d3b949ebadae8a2
+[MATCH] bignum.h
+  round3_sha256.txt        : 7542ec342e08742abf2c20fe3184b03a700853192af23d6621013d9d0c70189a
+  round3_sources_sha256.txt: 7542ec342e08742abf2c20fe3184b03a700853192af23d6621013d9d0c70189a
+  round4_before_sha256.txt : 7542ec342e08742abf2c20fe3184b03a700853192af23d6621013d9d0c70189a
+[MATCH] bignum_x86_64.S
+  round3_sha256.txt        : 2f5e1da81c8ec3e4d168b4ddffe82039eace7c6d5feac456a0bd8ebcb22c01e3
+  round3_sources_sha256.txt: 2f5e1da81c8ec3e4d168b4ddffe82039eace7c6d5feac456a0bd8ebcb22c01e3
+  round4_before_sha256.txt : 2f5e1da81c8ec3e4d168b4ddffe82039eace7c6d5feac456a0bd8ebcb22c01e3
+[MATCH] calc.c
+  round3_sha256.txt        : 5b92287ed4c54f12d1370c216f28e59b1b2d5f270b571e1339ea1b49e200c16c
+  round3_sources_sha256.txt: 5b92287ed4c54f12d1370c216f28e59b1b2d5f270b571e1339ea1b49e200c16c
+  round4_before_sha256.txt : 5b92287ed4c54f12d1370c216f28e59b1b2d5f270b571e1339ea1b49e200c16c
+[MATCH] calc.h
+  round3_sha256.txt        : 505125931bc1e369b85e3d14b6925703a6581924053390ede91ebdaf2c6720f4
+  round3_sources_sha256.txt: 505125931bc1e369b85e3d14b6925703a6581924053390ede91ebdaf2c6720f4
+  round4_before_sha256.txt : 505125931bc1e369b85e3d14b6925703a6581924053390ede91ebdaf2c6720f4
+[DIFF] codegen.c
+  round3_sha256.txt        : c4a0e3565e8ab568386b972d83d02a39f7c829f3b0ae78a59c437b2c885dfd03
+  round3_sources_sha256.txt: c4a0e3565e8ab568386b972d83d02a39f7c829f3b0ae78a59c437b2c885dfd03
+  round4_before_sha256.txt : b66827cca478dad30d05704167a4a5182a24e4171ebec8993cfd9368e2ddf7ab
+[MATCH] consts.c
+  round3_sha256.txt        : 467af32421a082dc6e1736936cf0beb7e53c83f77226765c1ee5386631dd0c39
+  round3_sources_sha256.txt: 467af32421a082dc6e1736936cf0beb7e53c83f77226765c1ee5386631dd0c39
+  round4_before_sha256.txt : 467af32421a082dc6e1736936cf0beb7e53c83f77226765c1ee5386631dd0c39
+[MATCH] consts.h
+  round3_sha256.txt        : 8300328195e6a1656c1d2ccaeb7a979fca89515bc8f11a0742da5bdc9e0b1098
+  round3_sources_sha256.txt: 8300328195e6a1656c1d2ccaeb7a979fca89515bc8f11a0742da5bdc9e0b1098
+  round4_before_sha256.txt : 8300328195e6a1656c1d2ccaeb7a979fca89515bc8f11a0742da5bdc9e0b1098
+[DIFF] docs/reports_round2/round2_report.md
+  round3_sha256.txt        : ABSENT
+  round3_sources_sha256.txt: ABSENT
+  round4_before_sha256.txt : 16f7ca14bf14eade56f49c720f0e70ce18d6e16b8c7dc866c694f18b35c667ef
+[DIFF] docs/reports_round3/round3_report.md
+  round3_sha256.txt        : ABSENT
+  round3_sources_sha256.txt: ABSENT
+  round4_before_sha256.txt : c963dc4e3bcc8903abeacf973d808e2aed170f2daf24cbb331d589b708fc63b9
+[MATCH] env.example
+  round3_sha256.txt        : 0bd10fa5b4ede5fa274ad25572af0a3649cb5f112efc802d705a86ec6d54a079
+  round3_sources_sha256.txt: 0bd10fa5b4ede5fa274ad25572af0a3649cb5f112efc802d705a86ec6d54a079
+  round4_before_sha256.txt : 0bd10fa5b4ede5fa274ad25572af0a3649cb5f112efc802d705a86ec6d54a079
+[MATCH] gitignore
+  round3_sha256.txt        : daa9fcc35e17c2fb4a25c8ab4d76c7e5160c2aaaf56092371bb88d89f625beed
+  round3_sources_sha256.txt: daa9fcc35e17c2fb4a25c8ab4d76c7e5160c2aaaf56092371bb88d89f625beed
+  round4_before_sha256.txt : daa9fcc35e17c2fb4a25c8ab4d76c7e5160c2aaaf56092371bb88d89f625beed
+[DIFF] http.c
+  round3_sha256.txt        : 8359c1686c24fd132d5ba959f31256de0a22a1e61ff263681f6ee05aa50455ec
+  round3_sources_sha256.txt: 8359c1686c24fd132d5ba959f31256de0a22a1e61ff263681f6ee05aa50455ec
+  round4_before_sha256.txt : 5031e038eddc540485c812cf820af2f6741683ff3bd6df73005024768ae93610
+[MATCH] http.h
+  round3_sha256.txt        : e39d832668b82fc9b13dca918f63a8d3972d19366a779d9d2b6a5bfb561d3550
+  round3_sources_sha256.txt: e39d832668b82fc9b13dca918f63a8d3972d19366a779d9d2b6a5bfb561d3550
+  round4_before_sha256.txt : e39d832668b82fc9b13dca918f63a8d3972d19366a779d9d2b6a5bfb561d3550
+[DIFF] index.html
+  round3_sha256.txt        : 1878076d10dcb4368e4665279c2196820b4bdeefa8b7e801f14a2301adcd7da0
+  round3_sources_sha256.txt: 1878076d10dcb4368e4665279c2196820b4bdeefa8b7e801f14a2301adcd7da0
+  round4_before_sha256.txt : 7f995ac4c7a7dfb89087eefcec5866bdebbd3222b595430ce25c33664df34d56
+[DIFF] keys.c
+  round3_sha256.txt        : e74b61808c75c7f7b0219fbdba92ec46c47a35d43f01ae9dc0bdb91f9b71153e
+  round3_sources_sha256.txt: e74b61808c75c7f7b0219fbdba92ec46c47a35d43f01ae9dc0bdb91f9b71153e
+  round4_before_sha256.txt : e07195954c6116df3fed995cc0d12e0e71e642162ae5cb46f65b93c104ac1b16
+[MATCH] keys.h
+  round3_sha256.txt        : 045e39a4e2395471e8d49dc2ecef7bf8156a5d7ae3e48219bfddcc1ba9d11cdc
+  round3_sources_sha256.txt: 045e39a4e2395471e8d49dc2ecef7bf8156a5d7ae3e48219bfddcc1ba9d11cdc
+  round4_before_sha256.txt : 045e39a4e2395471e8d49dc2ecef7bf8156a5d7ae3e48219bfddcc1ba9d11cdc
+[DIFF] main.c
+  round3_sha256.txt        : 8356fbed9f8dc29ab668fe1255e491b37d560c01e5fdb5f68aaad7486dabb00e
+  round3_sources_sha256.txt: 8356fbed9f8dc29ab668fe1255e491b37d560c01e5fdb5f68aaad7486dabb00e
+  round4_before_sha256.txt : 9a07e9a1b95093e4d710c486376e2f3b294c49d8db5107e16486b619e9cadb95
+[DIFF] package.json
+  round3_sha256.txt        : ABSENT
+  round3_sources_sha256.txt: ABSENT
+  round4_before_sha256.txt : 261d844e9679978f746daadf7ac467084603be8e53c7b38a11ce6faba1b90f68
+[DIFF] session.c
+  round3_sha256.txt        : 0b87065c043f6c11fd99bca2ac3d86f809b277e5bf07e04f7f8cc744009276a7
+  round3_sources_sha256.txt: 59d54832c81e1884025d3ca33fce8d9fcbfa48cc68ea8b8083a841f9ecb76edf
+  round4_before_sha256.txt : 24b95341d2177d7098429a5c6e8c93d1fff8cb1af740f1df9e5f78beced0fbca
+[DIFF] session.h
+  round3_sha256.txt        : ea6a79563bb1a0a59012df57bc213fde8c1e489f45373857828389dba2ffde51
+  round3_sources_sha256.txt: ea6a79563bb1a0a59012df57bc213fde8c1e489f45373857828389dba2ffde51
+  round4_before_sha256.txt : 1299baf4f051bb83fa125c692212618e627e9b427f16aff1238aa7308cfe99c1
+[MATCH] sha256_x86_64.S
+  round3_sha256.txt        : 5e8e891a119ef21ecc11b5eb596148ce4928e2af11e5e2b2650c5e3551c78b28
+  round3_sources_sha256.txt: 5e8e891a119ef21ecc11b5eb596148ce4928e2af11e5e2b2650c5e3551c78b28
+  round4_before_sha256.txt : 5e8e891a119ef21ecc11b5eb596148ce4928e2af11e5e2b2650c5e3551c78b28
+[MATCH] units.c
+  round3_sha256.txt        : c80b024f2740cac53858d9cb1f86056ad40bd3d345b04a39981fc17b4ec782c4
+  round3_sources_sha256.txt: c80b024f2740cac53858d9cb1f86056ad40bd3d345b04a39981fc17b4ec782c4
+  round4_before_sha256.txt : c80b024f2740cac53858d9cb1f86056ad40bd3d345b04a39981fc17b4ec782c4
+[MATCH] units.h
+  round3_sha256.txt        : 925a59d2a57433bedf378a938a2a80a80991988eea98a77130fa5449cb83e36b
+  round3_sources_sha256.txt: 925a59d2a57433bedf378a938a2a80a80991988eea98a77130fa5449cb83e36b
+  round4_before_sha256.txt : 925a59d2a57433bedf378a938a2a80a80991988eea98a77130fa5449cb83e36b

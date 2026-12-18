@@ -1,0 +1,15 @@
+UTC: 2026-12-18T09:00:00Z
+--- GET http://127.0.0.1:18181/ ---
+HTTP=200 BYTES=50574
+Content-Type: text/html; charset=utf-8
+Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; form-action 'self'
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+Cache-Control: no-store
+--- POST http://127.0.0.1:18181/op (0.1 + 0.2) ---
+HTTP=200 BYTES=56878 EXACT_3_10=6
+SESSION_COOKIE_ISSUED=NO
+--- POST http://127.0.0.1:18181/op (action=verify with cookie) ---
+HTTP=200 VERIFY_VALID_HIT=1 HMAC_VALID_HIT=1
+--- POST http://127.0.0.1:18181/convert (10 in -> mm) ---
+HTTP=200 EXACT_254_HIT=20

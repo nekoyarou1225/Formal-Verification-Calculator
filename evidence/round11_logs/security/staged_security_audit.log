@@ -1,0 +1,82 @@
+=== Root Workspace --staged Check (Expect BLOCKED because .git is absent) ===
+=== Formal Verification Calculator — Two-Stage GitHub Security Audit (staged) ===
+UTC=2026-12-18T11:23:34Z
+ROOT=/app/applet
+MANIFEST=evidence/round11_logs/manifest/github_publish_inventory.txt
+
+[1/5] Checking Git repository and staging area initialization...
+  [BLOCKED] No Git repository (.git) found in current workspace.
+  NOTE: Do NOT claim staging PASS without an initialized Git index. Initialize locally or test in an isolated temp clone.
+
+WORKSPACE_SECURITY_AUDIT_STATUS=NOT_RUN
+GITHUB_PUBLISH_INVENTORY_STATUS=NOT_RUN
+SECRET_SCAN_STATUS=NOT_RUN
+SYMLINK_SCAN_STATUS=NOT_RUN
+GITHUB_STAGING_AUDIT_STATUS=BLOCKED
+SECURITY_AUDIT_STATUS=BLOCKED
+ROOT_STAGED_EXIT=20
+
+=== Isolated Clean Export + git init + git add . + --staged Audit ===
+=== Formal Verification Calculator — Two-Stage GitHub Security Audit (export) ===
+UTC=2026-12-18T11:23:35Z
+ROOT=/app/applet
+MANIFEST=evidence/round11_logs/manifest/github_publish_inventory.txt
+
+[1/7] Checking .gitignore coverage...
+  [OK] .gitignore covers all 20 mandatory exclusion rules
+
+[2/7] Inspecting local-only workspace directories (.aistudio/, public/) vs forbidden secret artifacts...
+  [INFO] Local-only directories kept intact on disk (strictly excluded from publish tree): .aistudio=8 files, public=2 files
+  [OK] Zero .env* / *.key / *.pem / *audit_key* / *.secret / audit/ artifacts in workspace
+
+[3/7] Checking publish tree for symlinks and special files (FIFO/socket/device)...
+  [OK] Zero symlinks and zero special files across 224 publishable files
+
+[4/7] Scanning all publishable files + evidence for real secrets, keys, or API tokens...
+  [OK] Scanned 224 text files: zero hardcoded secrets, tokens, or private keys found.
+
+[5/7] Verifying retired deploy/cloudflare/pages/404.html is absent...
+  [OK] deploy/cloudflare/pages/404.html is absent (retired)
+
+[6/7] Reconciling workspace publishable files against inventory manifest...
+  [OK] Inventory 1:1 exact match: 224/224 publishable files (0 missing, 0 extra, 0 duplicates, 0 forbidden)
+
+[7/7] Audit Summary:
+WORKSPACE_SECURITY_AUDIT_STATUS=PASS
+GITHUB_PUBLISH_INVENTORY_STATUS=PASS
+SECRET_SCAN_STATUS=PASS
+SYMLINK_SCAN_STATUS=PASS
+GITHUB_STAGING_AUDIT_STATUS=NOT_RUN
+SECURITY_AUDIT_STATUS=PASS
+EXPORT_CLEAN_TREE_STATUS=PASS (copied=224 files -> /tmp/fvcalc_iso_3JOz9P/repo)
+Initialized empty Git repository in /tmp/fvcalc_iso_3JOz9P/repo/.git/
+--- git status --short count (local .aistudio/ & public/ excluded via .gitignore) ---
+GIT_STATUS_EXCLUDED_HITS=0
+STAGED_FILE_COUNT=224
+STAGED_EXCLUDED_HITS=0
+=== Formal Verification Calculator — Two-Stage GitHub Security Audit (staged) ===
+UTC=2026-12-18T11:23:35Z
+ROOT=/tmp/fvcalc_iso_3JOz9P/repo
+MANIFEST=evidence/round11_logs/manifest/github_publish_inventory.txt
+
+[1/5] Checking Git repository and staging area initialization...
+  [OK] Git index active with 224 staged entry/entries
+
+[2/5] Inspecting staged file modes (rejecting symlinks 120000 / submodules 160000 / unmerged)...
+  [OK] All staged entries are regular files (100644/100755); zero symlinks or submodules
+
+[3/5] Checking staged paths for forbidden files (.aistudio/, public/, .env*, *.key, fvcalc, 404.html)...
+  [OK] Zero forbidden files in Git staging area
+
+[4/5] Scanning staged Git blob contents (git cat-file -p) for secrets...
+  [OK] Scanned 224 staged blobs: zero secret leaks
+
+[5/5] Reconciling staged Git index 1:1 against inventory manifest...
+  [OK] Staged Git index matches manifest 1:1 (224/224 files)
+
+=== Staged Audit Summary ===
+GITHUB_STAGING_AUDIT_STATUS=PASS
+GITHUB_PUBLISH_INVENTORY_STATUS=PASS
+SECRET_SCAN_STATUS=PASS
+SYMLINK_SCAN_STATUS=PASS
+SECURITY_AUDIT_STATUS=PASS

@@ -1,0 +1,2 @@
+# Missing files referenced by prior manifests (Round 3 / Round 4) vs pre-Round-5 workspace
+FROM_ROUND3_MANIFEST  ./.env.example  expected=0bd10fa5b4ede5fa274ad25572af0a3649cb5f112efc802d705a86ec6d54a079

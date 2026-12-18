@@ -1,0 +1,6 @@
+UTC: 2026-12-18T09:00:03Z
+STATUS: TUNNEL_NOT_CONFIGURED / NAMED_TUNNEL_NEEDS_DOMAIN
+DETAIL:
+  - cloudflared binary: MISSING
+  - Owned Cloudflare domain / Tunnel UUID / credentials JSON: NOT_PROVIDED
+  - Policy: deploy/cloudflare/tunnel/config.yml.example uses REPLACE_WITH_TUNNEL_UUID / api.REPLACE_WITH_DOMAIN and contains zero secrets.

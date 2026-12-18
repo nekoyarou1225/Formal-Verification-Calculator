@@ -1,0 +1,63 @@
+=== TEST-03: LOCAL_HTTP_MODE & Local HTML Verification ===
+=== Round 9 — 10-Stage Backend & DNS Connection Diagnostics ===
+UTC=2026-12-18T10:31:55Z
+MODE=LOCAL_HTTP_MODE ORIGIN_SCHEME=file
+
+[Stage 1/10] URL設定検査
+URL_OK: origin=http://127.0.0.1:8080 (effective_port=8080)
+
+[Stage 2/10] DNS名前解決検査
+DNS_TOOLS: {'dig': 'MISSING', 'nslookup': 'MISSING', 'host': 'MISSING', 'getent': '/usr/bin/getent'}
+DNS_STATUS: DNS_READY (IP literal 127.0.0.1)
+
+[Stage 3/10] TCP接続検査
+TCP_STATUS: PASS (port 8080 reachable)
+
+[Stage 4/10] TLS証明書検証
+TLS_STATUS: SKIPPED_LOCAL_HTTP (plain HTTP strictly permitted only in LOCAL_HTTP_MODE)
+
+[Stage 5/10] HTTP接続検査 (GET /)
+HTTP_GET_ROOT: HTTP_200 (bytes=45574)
+
+[Stage 6/10] CORS・混在コンテンツ・CSP検査
+CORS_WILDCARD_ABSENT: Access-Control-Allow-Origin=NONE (Zero-JS HTML form navigation compliant)
+OPTIONS /op -> HTTP 405 (frozen C11 http.c allows GET/POST only -> 405 expected)
+
+[Stage 7-8/10] APIルート・HTTPメソッド検査 (/op, /convert)
+GET /op -> HTTP 404 (C11 http.c returns 404 on non-/ GET; NOT a calculation failure)
+GET /convert -> HTTP 404 (C11 http.c returns 404 on non-/ GET; NOT a calculation failure)
+OPTIONS /op -> HTTP 405 (C11 http.c returns 405 on unsupported method; expected)
+
+[Stage 9-10/10] APIレスポンス・実計算検証
+POST /op -> HTTP_200 (exact '3/10' verified, Content-Type=text/html; charset=utf-8, Cache-Control=no-store, CSP=default-src 'none'; style-src 'unsafe-inline'; form-action 'self', X-Content-Type-Options=nosniff, X-Frame-Options=DENY)
+POST /convert -> HTTP_200 (exact '254' verified, Content-Type=text/html; charset=utf-8, Cache-Control=no-store)
+FINAL_STAGE_STATUS: BACKEND_READY
+
+=== Formal Verification Calculator — Local HTML Verification ===
+UTC=2026-12-18T10:31:55Z
+HTML_FILE=/app/applet/deploy/local/index.html
+BACKEND_URL=http://127.0.0.1:8080
+
+[Check 1] LOCAL_FILE_MODE Static & Security Inspection (file:///app/applet/deploy/local/index.html)
+LOCAL_FILE_HTML_OK: op=http://127.0.0.1:8080/op, convert=http://127.0.0.1:8080/convert, keys=50, zero_js=True, production_tokens=0
+CSP_FORM_ACTION_ALLOWED: 'default-src 'none'; style-src 'unsafe-inline'; form-action http://127.0.0.1:8080' permits both http://127.0.0.1:8080/op and http://127.0.0.1:8080/convert
+MIXED_CONTENT_FILE_PROTOCOL: SAFE (source=file://, target=http://127.0.0.1 -> non-HTTPS origin, zero Mixed Content)
+
+[Check 2] LOCAL_FILE_MODE Live Backend Communication (http://127.0.0.1:8080)
+STATE=BACKEND_READY http_status=200 bytes=50675
+LOCAL_FILE_MODE_OP_POST: HTTP=200 action=http://127.0.0.1:8080/op expr='0.1 + 0.2' -> exact '3/10' VERIFIED
+LOCAL_FILE_MODE_VERIFY_POST: HTTP=200 VERIFY_VALID=1
+LOCAL_FILE_MODE_CONVERT_POST: HTTP=200 formaction=http://127.0.0.1:8080/convert '10 in -> mm' -> exact '254' VERIFIED
+CHROME_GUI_DIRECT_RENDER: BLOCKED (google-chrome/chromium/playwright not installed; verified via file:// URI fetch + HTTP POST parity)
+
+[Check 3] LOCAL_HTTP_MODE Verification (http://localhost:<port>/index.html -> http://127.0.0.1:8080)
+MIXED_CONTENT_LOCAL_HTTP: SAFE (page=http://, target=http:// -> zero Mixed Content)
+LOCAL_HTTP_MODE_PASS: GET localhost -> POST /op (3/10) + POST /convert (254) VERIFIED
+
+[Check 4] Stopped Local Backend Failure Classification (All 4 States)
+STATE=BACKEND_NOT_RUNNING | BACKEND_PORT_CLOSED | BACKEND_CONNECTION_REFUSED (127.0.0.1:53769, fvcalc_proc=0)
+CLOSED_PORT_EXIT=7
+TIMEOUT_SIM_PORT=41364 SUBPROC_RC=1 ERR_HAS_TIMED_OUT=True
+STATE=BACKEND_TIMEOUT (verified against silent socket on 127.0.0.1:47151)
+
+MODE_SEPARATION_SUMMARY: LOCAL_FILE_MODE=PASS | LOCAL_HTTP_MODE=PASS | CLOUDFLARE_PRODUCTION_MODE=SEPARATE

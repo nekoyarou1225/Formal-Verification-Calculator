@@ -1,0 +1,28 @@
+=== Formal Verification Calculator — Local HTML Verification ===
+UTC=2026-12-18T10:38:59Z
+HTML_FILE=index.html
+BACKEND_URL=http://127.0.0.1:8080
+
+[Check 1] LOCAL_FILE_MODE Static & Security Inspection (file://index.html)
+LOCAL_FILE_HTML_OK: op=http://127.0.0.1:8080/op, convert=http://127.0.0.1:8080/convert, keys=50, zero_js=True, production_tokens=0
+CSP_FORM_ACTION_ALLOWED: 'default-src 'none'; style-src 'unsafe-inline'; form-action http://127.0.0.1:8080' permits both http://127.0.0.1:8080/op and http://127.0.0.1:8080/convert
+MIXED_CONTENT_FILE_PROTOCOL: SAFE (source=file://, target=http://127.0.0.1 -> non-HTTPS origin, zero Mixed Content)
+
+[Check 2] LOCAL_FILE_MODE Live Backend Communication (http://127.0.0.1:8080)
+STATE=BACKEND_READY http_status=200 bytes=50675
+LOCAL_FILE_MODE_OP_POST: HTTP=200 action=http://127.0.0.1:8080/op expr='0.1 + 0.2' -> exact '3/10' VERIFIED
+LOCAL_FILE_MODE_VERIFY_POST: HTTP=200 VERIFY_VALID=1
+LOCAL_FILE_MODE_CONVERT_POST: HTTP=200 formaction=http://127.0.0.1:8080/convert '10 in -> mm' -> exact '254' VERIFIED
+CHROME_GUI_DIRECT_RENDER: BLOCKED (google-chrome/chromium/playwright not installed; verified via file:// URI fetch + HTTP POST parity)
+
+[Check 3] LOCAL_HTTP_MODE Verification (http://localhost:<port>/index.html -> http://127.0.0.1:8080)
+MIXED_CONTENT_LOCAL_HTTP: SAFE (page=http://, target=http:// -> zero Mixed Content)
+LOCAL_HTTP_MODE_PASS: GET localhost -> POST /op (3/10) + POST /convert (254) VERIFIED
+
+[Check 4] Stopped Local Backend Failure Classification (All 4 States)
+STATE=BACKEND_NOT_RUNNING | BACKEND_PORT_CLOSED | BACKEND_CONNECTION_REFUSED (127.0.0.1:56414, fvcalc_proc=0)
+CLOSED_PORT_EXIT=7
+TIMEOUT_SIM_PORT=57778 SUBPROC_RC=1 ERR_HAS_TIMED_OUT=True
+STATE=BACKEND_TIMEOUT (verified against silent socket on 127.0.0.1:62570)
+
+MODE_SEPARATION_SUMMARY: LOCAL_FILE_MODE=PASS | LOCAL_HTTP_MODE=PASS | CLOUDFLARE_PRODUCTION_MODE=SEPARATE

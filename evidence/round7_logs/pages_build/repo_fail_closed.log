@@ -1,0 +1,18 @@
+UTC: 2026-12-18T08:58:06Z
+--- Case A: verify-pages-artifacts.py on repo deploy/cloudflare/pages (expect PAGES_INDEX_MISSING, exit!=0) ---
+=== Round 7 Fail-Closed Pages Artifact Verification ===
+FILE OK: deploy/cloudflare/pages/_headers (652 bytes, sha256=c54e5d07be16)
+FILE OK: deploy/cloudflare/pages/404.html (1402 bytes, sha256=053c3ae9eae5)
+FILE OK: deploy/cloudflare/pages/DEPLOYMENT_INFO.txt (1925 bytes, sha256=554a2e40aec7)
+PAGES_INDEX_MISSING: deploy/cloudflare/pages/index.html does not exist
+EXIT_CODE=10
+--- Case B: cloudflare-pages-preflight.sh without FVCALC_BACKEND_OP_URL (expect NEEDS_BACKEND_ORIGIN, exit!=0) ---
+=== Formal Verification Calculator — Cloudflare Pages Preflight ===
+PAGES_DIR=/app/applet/deploy/cloudflare/pages
+NEEDS_BACKEND_ORIGIN: FVCALC_BACKEND_OP_URL is empty or unset
+EXIT_CODE=10
+--- Case C: cloudflare-pages-preflight.sh with FVCALC_BACKEND_OP_URL on repo missing index.html (expect PAGES_INDEX_MISSING, exit!=0) ---
+=== Formal Verification Calculator — Cloudflare Pages Preflight ===
+PAGES_DIR=/app/applet/deploy/cloudflare/pages
+PAGES_INDEX_MISSING: /app/applet/deploy/cloudflare/pages/index.html not found (run scripts/build-cloudflare-pages.sh first)
+EXIT_CODE=14

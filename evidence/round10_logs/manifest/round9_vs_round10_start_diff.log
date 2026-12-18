@@ -1,0 +1,8 @@
+--- evidence/round9_logs/manifest/dns_fix_frozen_before.txt	2026-12-18 10:29:11.293774104 +0000
++++ evidence/round10_logs/manifest/round10_frozen_before.txt	2026-12-18 11:01:22.681241216 +0000
+@@ -16,4 +16,4 @@
+ 91018a5868ff9b46021bc2e0f8b80980e115f3c949b04f7e695abe11c25d2764  ./http.h
+ 5e8e891a119ef21ecc11b5eb596148ce4928e2af11e5e2b2650c5e3551c78b28  ./sha256_x86_64.S
+ 2f5e1da81c8ec3e4d168b4ddffe82039eace7c6d5feac456a0bd8ebcb22c01e3  ./bignum_x86_64.S
+-7f995ac4c7a7dfb89087eefcec5866bdebbd3222b595430ce25c33664df34d56  ./index.html
++ae49aed248fe20fa4968b6f1448da6ff007216ff60fd0c962b1dfe8a522825d9  ./index.html

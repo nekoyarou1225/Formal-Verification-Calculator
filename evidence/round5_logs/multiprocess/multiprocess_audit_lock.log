@@ -1,0 +1,19 @@
+=== Round 5 Live Multiprocess Audit Directory Lock Verification ===
+UTC: 2026-12-18T08:27:14Z
+Binary: /tmp/fvcalc_r5_hardened
+
+Step 1 (Server1 start on :23138 + .audit.lock check): PASS (.audit.lock mode=0600 nlink=1)
+TestName: MP_ConcurrentSecondServerRejected
+Command: /tmp/fvcalc_r5_hardened --bind 127.0.0.1 --audit-dir /tmp/fv_r5_mp_onu875e8/audit_dir --audit-key /tmp/fv_r5_mp_onu875e8/audit.key 30030
+ExpectedExit: !=0
+ActualExit: 1
+ExpectedOutcome: Immediate startup rejection with AUDIT_DIR_IN_USE
+ActualOutput: FATAL: --audit-dir error: AUDIT_DIR_IN_USE: audit-dir '/tmp/fv_r5_mp_onu875e8/audit_dir' is already locked by another running instance
+FATAL: AUDIT_DIR_IN_USE: audit-dir '/tmp/fv_r5_mp_onu875e8/audit_dir' is already locked by another running instance
+Classification: NEGATIVE_TEST_PASS
+
+Step 3 (Server1 seq=1 persisted): PASS (file=0337baf4ed51...log)
+Step 4 (Clean handoff to Server2 :30030 + reload seq=1 + append seq=2): PASS
+Step 5 (SIGKILL crash recovery -> Server3 :32604 restart & VERIFY_VALID): PASS
+TempDirState: /tmp/fv_r5_mp_* REMOVED
+ResourceCleanup: CLEANED

@@ -1,0 +1,472 @@
+<!--
+  Formal Verification Calculator — Static Front Panel (Zero JavaScript)
+  設定箇所: バックエンドURLを変更する場合は以下の 2箇所 (form action / formaction) と
+  meta Content-Security-Policy の form-action オリジン、または以下を再実行してください:
+    ./scripts/build-local-html.sh
+-->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="fvcalc-build-mode" content="local-file">
+<!-- FVCALC_LOCAL_FILE_MODE: ONLY FOR LOCAL http://127.0.0.1 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; form-action http://127.0.0.1:8080">
+<title>Formal Verification Calculator — 形式検証・科学計算パネル</title>
+<style>
+:root {  --bg-light: #ffffff; --bg-light-subtle: #f5f5f7; --bg-light-hover: #eaeaef;  --border-light: #e2e2e7; --ink-primary: #111111; --ink-secondary: #4b5563; --ink-muted: #71717a;  --vsc-bg: #1e1e1e; --vsc-surface: #252526; --vsc-surface-2: #2d2d30;  --vsc-border: #3c3c3c; --vsc-ink: #d4d4d4; --vsc-ink-muted: #9ca3af;  --pass-bg: #ecfdf5; --pass-fg: #047857; --pass-border: #a7f3d0;  --drift-bg: #fffbeb; --drift-fg: #b45309; --drift-border: #fde68a;  --float-bg: #eff6ff; --float-fg: #1d4ed8; --float-border: #bfdbfe;  --block-bg: #fef2f2; --block-fg: #b91c1c; --block-border: #fecaca;  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif;  --font-mono: ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; width: 100%; max-width: 100%; overflow-x: hidden;  background: var(--bg-light); color: var(--ink-primary); font-family: var(--font-sans); line-height: 1.5; }
+button, input, select, textarea { font-family: inherit; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.app-shell { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; width: 100%; }
+.panel-shell { max-width: 520px; margin: 0 auto; min-height: 100vh; border-left: 1px solid var(--border-light); border-right: 1px solid var(--border-light); background: var(--bg-light); }
+@media (max-width: 540px) { .panel-shell { border-left: none; border-right: none; } }
+@media (min-width: 1000px) { .app-shell { grid-template-columns: 460px minmax(0, 1fr); } }
+.left-pane { background: var(--bg-light); border-bottom: 1px solid var(--border-light); display: flex; flex-direction: column; min-width: 0; }
+@media (min-width: 1000px) { .left-pane { border-bottom: none; border-right: 1px solid var(--border-light); height: 100vh; position: sticky; top: 0; overflow-y: auto; } }
+.app-header { padding: 14px 16px; border-bottom: 1px solid var(--border-light); display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.brand-title { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.brand-sub { margin: 2px 0 0; font-size: 11px; color: var(--ink-muted); }
+.offline-tag { font-size: 11px; font-weight: 600; color: var(--ink-secondary); border: 1px solid var(--border-light); background: var(--bg-light-subtle); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }
+.calc-section { padding: 14px 16px; border-bottom: 1px solid var(--border-light); position: relative; }
+.hidden-enter-btn { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; border: 0; padding: 0; }
+.display-box { background: var(--bg-light-subtle); border: 1px solid var(--border-light); border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; }
+.display-label-row { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 11px; color: var(--ink-muted); }
+.expr-input { width: 100%; border: none; background: transparent; color: var(--ink-primary); font-family: var(--font-mono); font-size: 19px; font-weight: 600; outline: none; padding: 4px 0; text-align: right; min-width: 0; }
+.display-preview { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; }
+.display-preview-label { color: var(--ink-muted); flex-shrink: 0; }
+.display-preview-val { font-family: var(--font-mono); font-weight: 600; color: var(--ink-primary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+.mode-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; padding: 6px 8px; background: var(--bg-light-subtle); border: 1px solid var(--border-light); border-radius: 9px; font-size: 11.5px; }
+.mode-group { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.mode-btn { appearance: none; border: 1px solid var(--border-light); background: #fff; color: var(--ink-primary); border-radius: 6px; padding: 4px 9px; font-size: 11px; font-weight: 700; cursor: pointer; }
+.mode-btn.active { background: #111111; color: #ffffff; border-color: #111111; }
+.mode-select { border: 1px solid var(--border-light); background: #fff; color: var(--ink-primary); border-radius: 6px; padding: 3px 6px; font-size: 11px; font-weight: 600; }
+.limits-caption { font-size: 10.5px; color: var(--ink-muted); margin: 0 0 10px 2px; line-height: 1.4; }
+.presets-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.preset-btn { appearance: none; background: var(--bg-light); border: 1px solid var(--border-light); border-radius: 8px; padding: 6px 8px; font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--ink-primary); cursor: pointer; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.preset-btn:hover { background: var(--bg-light-subtle); border-color: #c4c4cc; }
+.keypad-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+.key-btn { appearance: none; min-height: 41px; padding: 4px 2px; border-radius: 8px; border: 1px solid var(--border-light); background: var(--bg-light); color: var(--ink-primary); font-family: var(--font-mono); font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.key-btn:hover { background: var(--bg-light-subtle); }
+.key-op { background: var(--bg-light-subtle); }
+.key-op:hover { background: var(--bg-light-hover); }
+.key-sci { background: #fafafa; font-size: 12.5px; color: #1f2937; }
+.key-sci:hover { background: #f0f0f5; }
+.key-2nd-on { background: #111111; color: #ffffff; border-color: #111111; }
+.key-danger { background: #fafafa; color: #b91c1c; }
+.key-eq { background: #111111; color: #ffffff; border-color: #111111; font-size: 16px; }
+.key-eq:hover { background: #27272a; }
+.details-box { border: 1px solid var(--border-light); border-radius: 10px; margin-top: 10px; overflow: hidden; background: var(--bg-light); }
+.details-box summary { padding: 9px 12px; font-size: 12px; font-weight: 700; cursor: pointer; background: var(--bg-light-subtle); color: var(--ink-primary); user-select: none; }
+.details-body { padding: 10px 12px; border-top: 1px solid var(--border-light); font-size: 12px; }
+.consts-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.consts-table th, .consts-table td { padding: 5px 6px; border-bottom: 1px solid var(--border-light); text-align: left; vertical-align: top; }
+.consts-table th { color: var(--ink-muted); font-weight: 600; }
+.consts-table td.mono { word-break: break-all; }
+.conv-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.conv-full { grid-column: 1 / -1; }
+.conv-field label { display: block; font-size: 11px; color: var(--ink-muted); margin-bottom: 3px; }
+.conv-field input, .conv-field select { width: 100%; padding: 6px 8px; border: 1px solid var(--border-light); border-radius: 7px; background: #fff; color: var(--ink-primary); font-size: 12px; min-width: 0; }
+.conv-submit { width: 100%; min-height: 38px; border: 1px solid #111111; border-radius: 8px; background: #111111; color: #ffffff; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.history-list { display: flex; flex-direction: column; gap: 6px; }
+.history-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px; border: 1px solid var(--border-light); border-radius: 7px; background: var(--bg-light-subtle); }
+.history-meta { min-width: 0; flex: 1; }
+.history-expr { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.history-res { font-family: var(--font-mono); font-size: 11px; color: var(--ink-secondary); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.summary-section { padding: 14px 16px 24px; display: flex; flex-direction: column; gap: 10px; }
+.summary-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.summary-title { font-size: 12px; font-weight: 700; color: var(--ink-secondary); margin: 0; }
+.status-badge { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; border: 1px solid transparent; white-space: nowrap; }
+.status-PASS { background: var(--pass-bg); color: var(--pass-fg); border-color: var(--pass-border); }
+.status-PRECISION_DRIFT { background: var(--drift-bg); color: var(--drift-fg); border-color: var(--drift-border); }
+.status-FLOAT_ONLY { background: var(--float-bg); color: var(--float-fg); border-color: var(--float-border); }
+.status-FAIL_CLOSED_BLOCKED { background: var(--block-bg); color: var(--block-fg); border-color: var(--block-border); }
+.status-READY { background: var(--bg-light-subtle); color: var(--ink-secondary); border-color: var(--border-light); }
+.summary-grid { border: 1px solid var(--border-light); border-radius: 10px; overflow: hidden; }
+.summary-row { padding: 9px 12px; border-bottom: 1px solid var(--border-light); display: flex; flex-direction: column; gap: 2px; }
+.summary-row:last-child { border-bottom: none; }
+.summary-row.highlight-drift { background: #fffbeb; }
+.summary-row.highlight-float { background: #eff6ff; }
+.summary-row.highlight-block { background: #fef2f2; }
+.summary-key { font-size: 11px; font-weight: 600; color: var(--ink-muted); }
+.summary-val { font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--ink-primary); word-break: break-all; }
+.summary-sub { font-size: 11px; color: var(--ink-secondary); word-break: break-word; }
+.error-caret-box { font-family: var(--font-mono); font-size: 12px; background: #18181b; color: #fca5a5; padding: 8px 10px; border-radius: 6px; margin-top: 6px; overflow-x: auto; white-space: pre; }
+.right-pane { background: var(--vsc-bg); color: var(--vsc-ink); display: flex; flex-direction: column; min-width: 0; min-height: 540px; position: relative; }
+@media (min-width: 1000px) { .right-pane { height: 100vh; overflow: hidden; } }
+.tab-radio { position: absolute; opacity: 0; pointer-events: none; }
+.tab-bar { background: var(--vsc-surface); border-bottom: 1px solid var(--vsc-border); display: flex; flex-wrap: wrap; gap: 2px; padding: 6px 8px 0; }
+.tab-label { background: transparent; border: 1px solid transparent; border-bottom: none; border-radius: 6px 6px 0 0; color: var(--vsc-ink-muted); padding: 7px 10px; font-size: 12px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; user-select: none; }
+.tab-label:hover { color: #ffffff; background: rgba(255,255,255,0.05); }
+.tab-micro-badge { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; line-height: 1.3; }
+.badge-runtime { background: rgba(34,197,94,0.16); color: #4ade80; border: 1px solid rgba(74,222,128,0.35); }
+.badge-external { background: rgba(245,158,11,0.16); color: #fbbf24; border: 1px solid rgba(251,191,36,0.35); }
+.tab-panels { flex: 1; display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+.tab-panel { display: none; min-height: 0; min-width: 0; }
+#tab-vv:checked ~ .tab-bar label[for="tab-vv"],#tab-smt:checked ~ .tab-bar label[for="tab-smt"],#tab-tla:checked ~ .tab-bar label[for="tab-tla"],#tab-c11:checked ~ .tab-bar label[for="tab-c11"],#tab-asm:checked ~ .tab-bar label[for="tab-asm"],#tab-audit:checked ~ .tab-bar label[for="tab-audit"] { background: var(--vsc-bg); color: #ffffff; border-color: var(--vsc-border); }
+#tab-vv:checked ~ .tab-panels #panel-vv,#tab-smt:checked ~ .tab-panels #panel-smt,#tab-tla:checked ~ .tab-panels #panel-tla,#tab-c11:checked ~ .tab-panels #panel-c11,#tab-asm:checked ~ .tab-panels #panel-asm,#tab-audit:checked ~ .tab-panels #panel-audit { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.inspector-toolbar { background: var(--vsc-surface-2); border-bottom: 1px solid var(--vsc-border); padding: 10px 14px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.boundary-info { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.boundary-pill { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 5px; white-space: nowrap; }
+.boundary-desc { font-size: 12px; color: var(--vsc-ink-muted); }
+.toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.action-btn { appearance: none; background: #37373d; color: #f4f4f5; border: 1px solid #4c4c54; border-radius: 6px; padding: 5px 11px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; }
+.action-btn:hover { background: #45454d; }
+.action-btn.primary { background: #0e639c; border-color: #1177bb; color: #ffffff; }
+.action-btn.primary:hover { background: #1177bb; }
+.action-btn.warn { background: #7c2d12; border-color: #9a3412; color: #ffedd5; }
+.action-btn.warn:hover { background: #9a3412; }
+.inspector-body { flex: 1; overflow-y: auto; padding: 14px; min-width: 0; }
+.nojs-note { font-size: 11.5px; color: #cbd5e1; background: rgba(15, 23, 42, 0.55); border: 1px solid var(--vsc-border); border-radius: 6px; padding: 8px 10px; margin-bottom: 12px; }
+.panel-card { background: var(--vsc-surface); border: 1px solid var(--vsc-border); border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+.panel-card-header { padding: 8px 12px; background: var(--vsc-surface-2); border-bottom: 1px solid var(--vsc-border); font-size: 12px; font-weight: 700; color: #e5e7eb; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.panel-card-body { padding: 11px; }
+.vv-table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 12px; }
+.vv-table th, .vv-table td { padding: 7px 9px; border-bottom: 1px solid var(--vsc-border); text-align: left; vertical-align: top; }
+.vv-table tr:last-child th, .vv-table tr:last-child td { border-bottom: none; }
+.vv-table th { width: 34%; color: var(--vsc-ink-muted); font-weight: 600; }
+.vv-table td { font-family: var(--font-mono); color: #f3f4f6; word-break: break-all; }
+.global-alert { grid-column: 1 / -1; padding: 9px 14px; font-size: 12px; font-weight: 600; border-bottom: 1px solid transparent; word-break: break-word; }
+.global-alert-info { background: #fffbeb; color: #92400e; border-bottom-color: #fde68a; }
+.def-list { margin: 0; padding: 0 0 0 18px; font-size: 12px; color: #d4d4d4; line-height: 1.6; }
+.code-pre { margin: 0; padding: 12px; background: #141414; border: 1px solid var(--vsc-border); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: #d4d4d4; overflow-x: auto; white-space: pre; max-width: 100%; }
+.code-textarea { width: 100%; min-height: 420px; padding: 12px; background: #141414; border: 1px solid var(--vsc-border); border-radius: 8px; font-family: var(--font-mono); font-size: 12px; line-height: 1.5; color: #d4d4d4; resize: vertical; outline: none; -webkit-user-select: all; user-select: all; white-space: pre; overflow: auto; }
+.verify-banner { padding: 9px 12px; border-radius: 8px; margin-bottom: 12px; font-size: 12px; font-weight: 600; border: 1px solid transparent; }
+.verify-ok { background: rgba(22,163,74,0.14); border-color: rgba(74,222,128,0.4); color: #86efac; }
+.verify-fail { background: rgba(220,38,38,0.18); border-color: rgba(248,113,113,0.5); color: #fca5a5; }
+.verify-neutral { background: var(--vsc-surface); border-color: var(--vsc-border); color: var(--vsc-ink-muted); }
+.audit-list { display: flex; flex-direction: column; gap: 9px; }
+.audit-entry { background: var(--vsc-surface); border: 1px solid var(--vsc-border); border-radius: 8px; padding: 10px 12px; font-size: 12px; }
+.audit-entry.tampered { border-color: #ef4444; background: rgba(127,29,29,0.25); }
+.audit-entry-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--vsc-border); }
+.audit-seq { font-family: var(--font-mono); font-weight: 700; color: #93c5fd; }
+.audit-time { font-family: var(--font-mono); font-size: 11px; color: var(--vsc-ink-muted); }
+.audit-kv { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 4px 8px; font-size: 11.5px; }
+@media (max-width: 480px) { .audit-kv { grid-template-columns: 80px minmax(0, 1fr); } .inspector-body { padding: 10px; } .calc-section, .summary-section { padding-left: 12px; padding-right: 12px; } }
+.audit-k { color: var(--vsc-ink-muted); }
+.audit-v { font-family: var(--font-mono); color: #e5e7eb; word-break: break-all; }
+</style>
+</head>
+<body>
+<main class="panel-shell" aria-label="形式検証電卓パネル">
+<header class="app-header">
+<div>
+<h1 class="brand-title">Formal Verification Calculator</h1>
+<p class="brand-sub">C11 + x86-64 ASM · 2系統V&amp;V · 科学関数/定数/単位換算 · No-JS</p>
+</div>
+<span class="offline-tag">Static Panel</span>
+</header>
+<section class="calc-section" aria-label="式入力とキーパッド">
+<form method="post" action="http://127.0.0.1:8080/op" accept-charset="utf-8">
+<button type="submit" name="action" value="eval" class="hidden-enter-btn" tabindex="-1" aria-hidden="true">=</button>
+<div class="display-box">
+<div class="display-label-row"><span>数式入力（Enter で送信・バックエンドで形式検証）</span><span class="mono">POST /op</span></div>
+<input class="expr-input" type="text" name="expr" value="" placeholder="例: sin(pi / 6) + 0.1 + 0.2" autocomplete="off" aria-label="数式入力欄">
+<div class="display-preview"><span class="display-preview-label">状態</span><span class="display-preview-val">送信待機中（実数域のみ対応・複素数非対応）</span></div>
+</div>
+<div class="mode-bar" aria-label="角度・表示設定">
+<div class="mode-group"><button type="submit" class="mode-btn active" name="angle" value="RAD">RAD</button><button type="submit" class="mode-btn" name="angle" value="DEG">DEG</button></div>
+<div class="mode-group"><label for="disp_fmt" class="mono">形式</label><select id="disp_fmt" name="disp_fmt" class="mode-select"><option value="normal" selected>Normal</option><option value="sci">Sci</option><option value="eng">Eng</option></select><label for="disp_prec" class="mono">桁</label><select id="disp_prec" name="disp_prec" class="mode-select"><option value="6">6</option><option value="10">10</option><option value="15">15</option><option value="17" selected>17</option></select></div>
+</div>
+<p class="limits-caption">実数域のみ対応 · 定義域外や不正式は自動遮断</p>
+<div class="presets-row" aria-label="検証プリセット">
+<button type="submit" class="preset-btn" name="preset" value="0.1 + 0.2">0.1 + 0.2</button>
+<button type="submit" class="preset-btn" name="preset" value="1 / 0">1 / 0</button>
+<button type="submit" class="preset-btn" name="preset" value="sin(pi / 6)">sin(pi / 6)</button>
+<button type="submit" class="preset-btn" name="preset" value="sqrt(2)">sqrt(2)</button>
+<button type="submit" class="preset-btn" name="preset" value="6.022e23 * 2">6.022e23 * 2</button>
+<button type="submit" class="preset-btn" name="preset" value="7 % -3">7 % -3</button>
+</div>
+<div class="keypad-5" aria-label="基本キーパッド">
+<button type="submit" class="key-btn" data-key-id="k7" name="k" value="7" aria-label="7">7</button>
+<button type="submit" class="key-btn" data-key-id="k8" name="k" value="8" aria-label="8">8</button>
+<button type="submit" class="key-btn" data-key-id="k9" name="k" value="9" aria-label="9">9</button>
+<button type="submit" class="key-btn key-op" data-key-id="kdiv" name="k" value="DIV" aria-label="除算">÷</button>
+<button type="submit" class="key-btn key-op" data-key-id="kbs" name="k" value="BS" aria-label="1文字削除">⌫</button>
+<button type="submit" class="key-btn" data-key-id="k4" name="k" value="4" aria-label="4">4</button>
+<button type="submit" class="key-btn" data-key-id="k5" name="k" value="5" aria-label="5">5</button>
+<button type="submit" class="key-btn" data-key-id="k6" name="k" value="6" aria-label="6">6</button>
+<button type="submit" class="key-btn key-op" data-key-id="kmul" name="k" value="MUL" aria-label="乗算">×</button>
+<button type="submit" class="key-btn key-danger" data-key-id="kc" name="k" value="C" aria-label="クリア">C</button>
+<button type="submit" class="key-btn" data-key-id="k1" name="k" value="1" aria-label="1">1</button>
+<button type="submit" class="key-btn" data-key-id="k2" name="k" value="2" aria-label="2">2</button>
+<button type="submit" class="key-btn" data-key-id="k3" name="k" value="3" aria-label="3">3</button>
+<button type="submit" class="key-btn key-op" data-key-id="ksub" name="k" value="SUB" aria-label="減算">−</button>
+<button type="submit" class="key-btn key-op" data-key-id="klp" name="k" value="(" aria-label="左括弧">(</button>
+<button type="submit" class="key-btn" data-key-id="k0" name="k" value="0" aria-label="0">0</button>
+<button type="submit" class="key-btn" data-key-id="kdot" name="k" value="." aria-label="小数点">.</button>
+<button type="submit" class="key-btn key-op" data-key-id="kee" name="k" value="EE" aria-label="指数表記 E">EE</button>
+<button type="submit" class="key-btn key-op" data-key-id="kadd" name="k" value="ADD" aria-label="加算">+</button>
+<button type="submit" class="key-btn key-op" data-key-id="krp" name="k" value=")" aria-label="右括弧">)</button>
+<button type="submit" class="key-btn key-eq" data-key-id="keq" name="action" value="eval" aria-label="計算実行">=</button>
+<button type="submit" class="key-btn key-op" data-key-id="kans" name="k" value="ANS" aria-label="直前の結果 ans">ans</button>
+<button type="submit" class="key-btn key-op" data-key-id="kneg" name="k" value="NEG" aria-label="符号反転">±</button>
+<button type="submit" class="key-btn key-op" data-key-id="kmod" name="k" value="MOD" aria-label="floor剰余">%</button>
+<button type="submit" class="key-btn key-op" data-key-id="kpow" name="k" value="POW" aria-label="べき乗">^</button>
+</div>
+<div class="keypad-5" aria-label="科学関数キーパッド">
+<button type="submit" class="key-btn key-sci" data-key-id="ssin" name="k" value="sin(" aria-label="正弦 / 逆正弦">sin</button>
+<button type="submit" class="key-btn key-sci" data-key-id="scos" name="k" value="cos(" aria-label="余弦 / 逆余弦">cos</button>
+<button type="submit" class="key-btn key-sci" data-key-id="stan" name="k" value="tan(" aria-label="正接 / 逆正接">tan</button>
+<button type="submit" class="key-btn key-sci" data-key-id="sln" name="k" value="ln(" aria-label="自然対数 / 2底対数">ln</button>
+<button type="submit" class="key-btn key-sci" data-key-id="slog" name="k" value="log10(" aria-label="常用対数 / exp(x)-1">log10</button>
+<button type="submit" class="key-btn key-sci" data-key-id="ssqrt" name="k" value="sqrt(" aria-label="平方根 / 双曲線正弦">√</button>
+<button type="submit" class="key-btn key-sci" data-key-id="scbrt" name="k" value="cbrt(" aria-label="立方根 / 双曲線余弦">∛</button>
+<button type="submit" class="key-btn key-sci" data-key-id="ssq" name="k" value="SQ" aria-label="二乗 / 双曲線正接">x²</button>
+<button type="submit" class="key-btn key-sci" data-key-id="sxy" name="k" value="deg(" aria-label="度変換 / 逆双曲線正弦">deg</button>
+<button type="submit" class="key-btn key-sci" data-key-id="sinv" name="k" value="INV" aria-label="逆数 / 逆双曲線余弦">1/x</button>
+<button type="submit" class="key-btn key-sci" data-key-id="sfact" name="k" value="FACT" aria-label="階乗 / 逆双曲線正接">n!</button>
+<button type="submit" class="key-btn key-sci" data-key-id="sabs" name="k" value="abs(" aria-label="絶対値 / 最大公約数">|x|</button>
+<button type="submit" class="key-btn key-sci" data-key-id="spi" name="k" value="pi" aria-label="円周率 / 最小公倍数">π</button>
+<button type="submit" class="key-btn key-sci" data-key-id="se" name="k" value="e" aria-label="ネイピア数 / 組合せ">e</button>
+<button type="submit" class="key-btn key-sci" data-key-id="sexp" name="k" value="exp(" aria-label="指数関数 / 順列">exp</button>
+<button type="submit" class="key-btn key-sci" data-key-id="srad" name="k" value="rad(" aria-label="ラジアン変換 / 床関数">rad</button>
+<button type="submit" class="key-btn key-sci" data-key-id="shyp" name="k" value="hypot(" aria-label="斜辺 / 天井関数">hypot</button>
+<button type="submit" class="key-btn key-sci" data-key-id="sat2" name="k" value="atan2(" aria-label="2引数逆正接 / 四捨五入">atan2</button>
+<button type="submit" class="key-btn key-sci" data-key-id="spct" name="k" value="pct(" aria-label="百分率 / 最小値">pct</button>
+<button type="submit" class="key-btn key-sci" data-key-id="scom" name="k" value="COMMA" aria-label="引数区切り / 最大値">,</button>
+</div>
+<div class="keypad-5" aria-label="メモリ・モードキー">
+<button type="submit" class="key-btn key-op" data-key-id="m2nd" name="k" value="2ND" aria-label="2nd関数切替">2nd</button>
+<button type="submit" class="key-btn key-danger" data-key-id="mc" name="k" value="MC" aria-label="メモリ消去">MC</button>
+<button type="submit" class="key-btn key-op" data-key-id="mr" name="k" value="MR" aria-label="メモリ呼出">MR</button>
+<button type="submit" class="key-btn key-op" data-key-id="mp" name="k" value="M+" aria-label="メモリ加算">M+</button>
+<button type="submit" class="key-btn key-op" data-key-id="mm" name="k" value="M-" aria-label="メモリ減算">M-</button>
+</div>
+<details class="details-box">
+<summary>物理定数・数学定数一覧 (CODATA 2018 · 区分表示)</summary>
+<div class="details-body">
+<p class="limits-caption">式入力欄に記号を直接入力するか「定数」キーを組み合わせて計算できます（例: <code>h * c / 500e-9</code>）。実測値定数は記載10進値を厳密読込、<code>pi/e/tau/hbar</code> は FLOAT_ONLY 扱いです。</p>
+<table class="consts-table">
+<thead><tr><th>記号</th><th>値 (単位)</th><th>区分・出典</th></tr></thead>
+<tbody>
+<tr><td class="mono"><strong>c</strong></td><td class="mono">299792458 m/s</td><td>SI定義値（厳密）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>h</strong></td><td class="mono">6.62607015e-34 J·s</td><td>SI定義値（厳密）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>kB</strong></td><td class="mono">1.380649e-23 J/K</td><td>SI定義値（厳密）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>qe</strong></td><td class="mono">1.602176634e-19 C</td><td>SI定義値（厳密）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>NA</strong></td><td class="mono">6.02214076e23 mol^-1</td><td>SI定義値（厳密）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>g0</strong></td><td class="mono">9.80665 m/s^2</td><td>慣用基準値（CGPM標準重力・厳密規約値）<br><span style="color:#71717a;">CGPM 1901 / CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>R</strong></td><td class="mono">8.31446261815324 J/(mol·K)</td><td>SI導出厳密値（NA·kB の積）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>G</strong></td><td class="mono">6.67430e-11 m^3/(kg·s^2)</td><td>実測値（不確かさあり・記載10進値を厳密読込）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>me</strong></td><td class="mono">9.1093837015e-31 kg</td><td>実測値（不確かさあり・記載10進値を厳密読込）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>mp</strong></td><td class="mono">1.67262192369e-27 kg</td><td>実測値（不確かさあり・記載10進値を厳密読込）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>mn</strong></td><td class="mono">1.67492749804e-27 kg</td><td>実測値（不確かさあり・記載10進値を厳密読込）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>eps0</strong></td><td class="mono">8.8541878128e-12 F/m</td><td>実測値（不確かさあり・記載10進値を厳密読込）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>mu0</strong></td><td class="mono">1.25663706212e-6 N/A^2</td><td>実測値（不確かさあり・記載10進値を厳密読込）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>alpha</strong></td><td class="mono">7.2973525693e-3 無次元</td><td>実測値（不確かさあり・記載10進値を厳密読込）<br><span style="color:#71717a;">CODATA 2018</span></td></tr>
+<tr><td class="mono"><strong>pi</strong></td><td class="mono">3.14159265358979323846 無次元</td><td>数学定数（FLOAT_ONLY・無理数）<br><span style="color:#71717a;">数学定数</span></td></tr>
+<tr><td class="mono"><strong>e</strong></td><td class="mono">2.71828182845904523536 無次元</td><td>数学定数（FLOAT_ONLY・無理数）<br><span style="color:#71717a;">数学定数</span></td></tr>
+<tr><td class="mono"><strong>tau</strong></td><td class="mono">6.28318530717958647692 無次元</td><td>数学定数（FLOAT_ONLY・2π）<br><span style="color:#71717a;">数学定数</span></td></tr>
+<tr><td class="mono"><strong>hbar</strong></td><td class="mono">h/(2*pi) ≈ 1.0545718176e-34 J·s</td><td>換算物理定数（FLOAT_ONLY・πを含む）<br><span style="color:#71717a;">CODATA 2018 (h/2π)</span></td></tr>
+</tbody>
+</table>
+</div>
+</details>
+<details class="details-box">
+<summary>単位換算フォーム (定義値ベース厳密有理数換算)</summary>
+<div class="details-body">
+<div class="conv-grid">
+<div class="conv-field conv-full"><label for="conv_cat">カテゴリ</label><select id="conv_cat" name="conv_cat">
+<option value="length" selected>長さ (Length)</option>
+<option value="mass">質量 (Mass)</option>
+<option value="time">時間 (Time)</option>
+<option value="temp">温度 (絶対温度)</option>
+<option value="energy">エネルギー (Energy)</option>
+<option value="pressure">圧力 (Pressure)</option>
+<option value="speed">速度 (Speed)</option>
+<option value="angle">角度 (Angle)</option>
+<option value="data">データ量 (Data)</option>
+</select></div>
+<div class="conv-field conv-full"><label for="conv_val">換算する数値</label><input id="conv_val" type="text" name="conv_val" value="" placeholder="例: 100" autocomplete="off"></div>
+<div class="conv-field"><label for="conv_from">変換元の単位</label><select id="conv_from" name="conv_from">
+<optgroup label="長さ (Length)">
+<option value="m">m (メートル)</option>
+<option value="km">km (キロメートル)</option>
+<option value="cm">cm (センチメートル)</option>
+<option value="mm">mm (ミリメートル)</option>
+<option value="um">um (マイクロメートル)</option>
+<option value="nm">nm (ナノメートル)</option>
+<option value="in" selected>in (インチ = 0.0254m)</option>
+<option value="ft">ft (フィート = 0.3048m)</option>
+<option value="yd">yd (ヤード = 0.9144m)</option>
+<option value="mi">mi (マイル = 1609.344m)</option>
+<option value="nmi">nmi (海里 = 1852m)</option>
+<option value="au">au (天文単位)</option>
+<option value="ly">ly (光年 Julian)</option>
+</optgroup>
+<optgroup label="質量 (Mass)">
+<option value="kg">kg (キログラム)</option>
+<option value="g">g (グラム)</option>
+<option value="mg">mg (ミリグラム)</option>
+<option value="ug">ug (マイクログラム)</option>
+<option value="t">t (トン = 1000kg)</option>
+<option value="lb">lb (ポンド = 0.45359237kg)</option>
+<option value="oz">oz (オンス = lb/16)</option>
+<option value="u">u (統一原子質量単位 CODATA)</option>
+</optgroup>
+<optgroup label="時間 (Time)">
+<option value="s">s (秒)</option>
+<option value="ms">ms (ミリ秒)</option>
+<option value="us">us (マイクロ秒)</option>
+<option value="ns">ns (ナノ秒)</option>
+<option value="min">min (分 = 60s)</option>
+<option value="h">h (時 = 3600s)</option>
+<option value="d">d (日 = 86400s)</option>
+<option value="wk">wk (週 = 7d)</option>
+<option value="yr">yr (ユリウス年 = 365.25d)</option>
+</optgroup>
+<optgroup label="温度 (絶対温度)">
+<option value="C">degC (セルシウス度 · 絶対温度)</option>
+<option value="K">K (ケルビン · 絶対温度)</option>
+<option value="F">degF (ファーレンハイト度 · 絶対温度)</option>
+</optgroup>
+<optgroup label="エネルギー (Energy)">
+<option value="J">J (ジュール)</option>
+<option value="kJ">kJ (キロジュール)</option>
+<option value="MJ">MJ (メガジュール)</option>
+<option value="cal">cal (熱化学カロリー = 4.184J)</option>
+<option value="kcal">kcal (キロカロリー = 4184J)</option>
+<option value="Wh">Wh (ワット時 = 3600J)</option>
+<option value="kWh">kWh (キロワット時 = 3.6MJ)</option>
+<option value="eV">eV (電子ボルト SI定義値)</option>
+<option value="BTU">BTU (英熱量 ISO = 1055.05585262J)</option>
+</optgroup>
+<optgroup label="圧力 (Pressure)">
+<option value="Pa">Pa (パスカル)</option>
+<option value="kPa">kPa (キロパスカル)</option>
+<option value="MPa">MPa (メガパスカル)</option>
+<option value="bar">bar (バール = 10^5 Pa)</option>
+<option value="mbar">mbar / hPa (100 Pa)</option>
+<option value="atm">atm (標準大気圧 = 101325 Pa)</option>
+<option value="psi">psi (重量ポンド毎平方インチ)</option>
+<option value="Torr">Torr / mmHg (101325/760 Pa)</option>
+</optgroup>
+<optgroup label="速度 (Speed)">
+<option value="m/s">m/s (メートル毎秒)</option>
+<option value="km/h">km/h (キロメートル毎時)</option>
+<option value="mph">mph (マイル毎時)</option>
+<option value="kn">kn (ノット = 1852/3600 m/s)</option>
+<option value="ft/s">ft/s (フィート毎秒)</option>
+<option value="c">c (光速 = 299792458 m/s)</option>
+</optgroup>
+<optgroup label="角度 (Angle)">
+<option value="rad">rad (ラジアン)</option>
+<option value="deg">deg (度 = pi/180 rad)</option>
+<option value="arcmin">arcmin (分 = 1/60 deg)</option>
+<option value="arcsec">arcsec (秒 = 1/3600 deg)</option>
+<option value="rev">rev (回転 = 360 deg)</option>
+</optgroup>
+<optgroup label="データ量 (Data)">
+<option value="B">B (バイト)</option>
+<option value="bit">bit (ビット = 1/8 B)</option>
+<option value="KB">KB (1000 B)</option>
+<option value="MB">MB (10^6 B)</option>
+<option value="GB">GB (10^9 B)</option>
+<option value="TB">TB (10^12 B)</option>
+<option value="KiB">KiB (1024 B)</option>
+<option value="MiB">MiB (1024^2 B)</option>
+<option value="GiB">GiB (1024^3 B)</option>
+<option value="TiB">TiB (1024^4 B)</option>
+</optgroup>
+</select></div>
+<div class="conv-field"><label for="conv_to">変換先の単位</label><select id="conv_to" name="conv_to">
+<optgroup label="長さ (Length)">
+<option value="m">m (メートル)</option>
+<option value="km">km (キロメートル)</option>
+<option value="cm">cm (センチメートル)</option>
+<option value="mm" selected>mm (ミリメートル)</option>
+<option value="um">um (マイクロメートル)</option>
+<option value="nm">nm (ナノメートル)</option>
+<option value="in">in (インチ = 0.0254m)</option>
+<option value="ft">ft (フィート = 0.3048m)</option>
+<option value="yd">yd (ヤード = 0.9144m)</option>
+<option value="mi">mi (マイル = 1609.344m)</option>
+<option value="nmi">nmi (海里 = 1852m)</option>
+<option value="au">au (天文単位)</option>
+<option value="ly">ly (光年 Julian)</option>
+</optgroup>
+<optgroup label="質量 (Mass)">
+<option value="kg">kg (キログラム)</option>
+<option value="g">g (グラム)</option>
+<option value="mg">mg (ミリグラム)</option>
+<option value="ug">ug (マイクログラム)</option>
+<option value="t">t (トン = 1000kg)</option>
+<option value="lb">lb (ポンド = 0.45359237kg)</option>
+<option value="oz">oz (オンス = lb/16)</option>
+<option value="u">u (統一原子質量単位 CODATA)</option>
+</optgroup>
+<optgroup label="時間 (Time)">
+<option value="s">s (秒)</option>
+<option value="ms">ms (ミリ秒)</option>
+<option value="us">us (マイクロ秒)</option>
+<option value="ns">ns (ナノ秒)</option>
+<option value="min">min (分 = 60s)</option>
+<option value="h">h (時 = 3600s)</option>
+<option value="d">d (日 = 86400s)</option>
+<option value="wk">wk (週 = 7d)</option>
+<option value="yr">yr (ユリウス年 = 365.25d)</option>
+</optgroup>
+<optgroup label="温度 (絶対温度)">
+<option value="C">degC (セルシウス度 · 絶対温度)</option>
+<option value="K">K (ケルビン · 絶対温度)</option>
+<option value="F">degF (ファーレンハイト度 · 絶対温度)</option>
+</optgroup>
+<optgroup label="エネルギー (Energy)">
+<option value="J">J (ジュール)</option>
+<option value="kJ">kJ (キロジュール)</option>
+<option value="MJ">MJ (メガジュール)</option>
+<option value="cal">cal (熱化学カロリー = 4.184J)</option>
+<option value="kcal">kcal (キロカロリー = 4184J)</option>
+<option value="Wh">Wh (ワット時 = 3600J)</option>
+<option value="kWh">kWh (キロワット時 = 3.6MJ)</option>
+<option value="eV">eV (電子ボルト SI定義値)</option>
+<option value="BTU">BTU (英熱量 ISO = 1055.05585262J)</option>
+</optgroup>
+<optgroup label="圧力 (Pressure)">
+<option value="Pa">Pa (パスカル)</option>
+<option value="kPa">kPa (キロパスカル)</option>
+<option value="MPa">MPa (メガパスカル)</option>
+<option value="bar">bar (バール = 10^5 Pa)</option>
+<option value="mbar">mbar / hPa (100 Pa)</option>
+<option value="atm">atm (標準大気圧 = 101325 Pa)</option>
+<option value="psi">psi (重量ポンド毎平方インチ)</option>
+<option value="Torr">Torr / mmHg (101325/760 Pa)</option>
+</optgroup>
+<optgroup label="速度 (Speed)">
+<option value="m/s">m/s (メートル毎秒)</option>
+<option value="km/h">km/h (キロメートル毎時)</option>
+<option value="mph">mph (マイル毎時)</option>
+<option value="kn">kn (ノット = 1852/3600 m/s)</option>
+<option value="ft/s">ft/s (フィート毎秒)</option>
+<option value="c">c (光速 = 299792458 m/s)</option>
+</optgroup>
+<optgroup label="角度 (Angle)">
+<option value="rad">rad (ラジアン)</option>
+<option value="deg">deg (度 = pi/180 rad)</option>
+<option value="arcmin">arcmin (分 = 1/60 deg)</option>
+<option value="arcsec">arcsec (秒 = 1/3600 deg)</option>
+<option value="rev">rev (回転 = 360 deg)</option>
+</optgroup>
+<optgroup label="データ量 (Data)">
+<option value="B">B (バイト)</option>
+<option value="bit">bit (ビット = 1/8 B)</option>
+<option value="KB">KB (1000 B)</option>
+<option value="MB">MB (10^6 B)</option>
+<option value="GB">GB (10^9 B)</option>
+<option value="TB">TB (10^12 B)</option>
+<option value="KiB">KiB (1024 B)</option>
+<option value="MiB">MiB (1024^2 B)</option>
+<option value="GiB">GiB (1024^3 B)</option>
+<option value="TiB">TiB (1024^4 B)</option>
+</optgroup>
+</select></div>
+<div class="conv-full"><button type="submit" class="conv-submit" formaction="http://127.0.0.1:8080/convert" name="action" value="convert">単位を換算して形式検証を実行</button></div>
+</div>
+</div>
+</details>
+</form>
+</section>
+</main>
+</body>
+</html>

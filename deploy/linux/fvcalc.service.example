@@ -1,0 +1,61 @@
+# Formal Verification Calculator — systemd Service Example (Linux Origin)
+#
+# Setup prerequisite on Origin Linux host:
+#   sudo useradd --system --home-dir /var/lib/fvcalc --shell /usr/sbin/nologin fvcalc
+#   sudo install -d -m 0755 -o root -g root /opt/fvcalc/bin
+#   sudo install -m 0755 /path/to/fvcalc /opt/fvcalc/bin/fvcalc
+#   sudo install -d -m 0700 -o fvcalc -g fvcalc /var/lib/fvcalc /var/lib/fvcalc/audit
+#   sudo install -d -m 0700 -o fvcalc -g fvcalc /etc/fvcalc
+#   head -c 32 /dev/urandom | sudo tee /etc/fvcalc/audit.key >/dev/null
+#   sudo chown fvcalc:fvcalc /etc/fvcalc/audit.key
+#   sudo chmod 0400 /etc/fvcalc/audit.key
+#
+# IMPORTANT PROXY & IPv6 NOTE (Frozen http.c constraint — INTERNAL_CODE_CHANGE_REQUIRED):
+#   - Only pass `--trusted-proxy 127.0.0.1` if cloudflared is verified connecting from 127.0.0.1
+#     AND sending strictly IPv4 addresses in X-Forwarded-For (e.g., via an IPv4-normalizing proxy).
+#   - Frozen http.c (`parse_xff_client_ip`) currently accepts IPv4 only; IPv6 client hops in
+#     X-Forwarded-For from direct Cloudflare Tunnel traffic will be rejected with HTTP 400 when
+#     `--trusted-proxy 127.0.0.1` is active. Do not blindly enable `--trusted-proxy` without
+#     verifying the observed ingress hop headers.
+
+[Unit]
+Description=Formal Verification Calculator (C11 + x86-64 ASM Backend)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=fvcalc
+Group=fvcalc
+WorkingDirectory=/var/lib/fvcalc
+ExecStart=/opt/fvcalc/bin/fvcalc \
+  --bind 127.0.0.1 \
+  --audit-dir /var/lib/fvcalc/audit \
+  --audit-key /etc/fvcalc/audit.key \
+  --timeout-ms 5000 \
+  8080
+
+Restart=on-failure
+RestartSec=3s
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=fvcalc
+
+# Hardening (never bind external interfaces, never grant privileges)
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/fvcalc/audit
+ReadOnlyPaths=/opt/fvcalc/bin /etc/fvcalc
+RestrictAddressFamilies=AF_INET
+CapabilityBoundingSet=
+AmbientCapabilities=
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

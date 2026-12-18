@@ -1,0 +1,45 @@
+FATAL: --audit-dir error: audit verification failed on startup (9130d867e5483510348c60ee75b88a89695c40978e962aa04b9f27968470f6eb.log): audit file EOF truncated or NUL byte present: 9130d867e5483510348c60ee75b88a89695c40978e962aa04b
+[PASS] create protected 0600 HMAC key
+[PASS] create alternate wrong HMAC key
+--- 1. Crypto Fail-Closed Fault Injection ---
+[PASS] fail_sha256: fv_sha256_hex returns 0 and clears output (never zero-hash)
+[PASS] fail_sha256: fv_hmac_sha256_hex returns 0 and clears output
+[PASS] fail_hmac: fv_hmac_sha256_hex returns 0 and never writes 0x00*64
+[PASS] baseline keyed audit_append succeeds
+[PASS] fail_hmac: audit_append fails closed without committing partial entry
+[PASS] fail_hmac: audit_verify distinguishes CRYPTO_ERROR from TAMPER_DETECTED
+--- 2. OOM Allocation Fault Injection Sweep ---
+[PASS] init store for alloc fault sweep
+[PASS] seed entry #1 before OOM injection
+[PASS] OOM audit_append preserves exact count & seq without partial state
+[PASS] init store for alloc fault sweep
+[PASS] seed entry #1 before OOM injection
+[PASS] OOM audit_append preserves exact count & seq without partial state
+[PASS] init store for alloc fault sweep
+[PASS] seed entry #1 before OOM injection
+[PASS] OOM audit_append preserves exact count & seq without partial state
+[PASS] init store for alloc fault sweep
+[PASS] seed entry #1 before OOM injection
+[PASS] OOM audit_append preserves exact count & seq without partial state
+[PASS] init store for alloc fault sweep
+[PASS] seed entry #1 before OOM injection
+[PASS] OOM target past alloc count keeps chain intact
+[PASS] init store for alloc fault sweep
+[PASS] seed entry #1 before OOM injection
+[PASS] OOM target past alloc count keeps chain intact
+--- 3. POSIX Write / Partial Write / Fsync(EINVAL,EIO) / Dir-Fsync / Close Faults ---
+[PASS] init durable keyed store
+[PASS] create session in durable store
+[PASS] new audit log persists with AUDIT_DURABLE + dir_fsync_ok=1
+[PASS] disk log has 1 line
+[PASS] EINTR x2 on write & fsync retries transparently and reaches AUDIT_DURABLE
+[PASS] disk log has 2 lines after EINTR retries
+[PASS] ENOSPC on write() -> AUDIT_WRITE_FAILED + AUDIT_BLOCKED without mutating memory log
+[PASS] disk log untouched after ENOSPC
+[PASS] init store for fsync(EINVAL) test
+[PASS] fsync() returning EINVAL fails closed as AUDIT_FSYNC_FAILED (never ignored!)
+[PASS] fsync(audit_dir_fd) failure on new file creation -> AUDIT_FSYNC_FAILED
+[PASS] close(fd) EIO failure -> AUDIT_WRITE_FAILED
+[PASS] partial write + EDQUOT -> AUDIT_PARTIAL_WRITE without committing memory entry
+[PASS] restart rejects directory containing partial-write log file fail-closed
+FAULT_INJECTION_SUMMARY: PASS=40 FAIL=0 TMP=/tmp/fv_fi_FwlHap

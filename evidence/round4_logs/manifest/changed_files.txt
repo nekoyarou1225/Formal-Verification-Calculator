@@ -1,0 +1,14 @@
+# Round 4 File Change Manifest (round4_before_sha256.txt vs round4_after_sha256.txt)
+DELETED   ./.env.example                        before=0bd10fa5b4ede5fa274ad25572af0a3649cb5f112efc802d705a86ec6d54a079  after=ABSENT
+MODIFIED  ./.gitignore                          before=daa9fcc35e17c2fb4a25c8ab4d76c7e5160c2aaaf56092371bb88d89f625beed  after=89f377ad49c89d5cc2be9a9b716e5e3713c0bfa1747c945b8570e09d5eed9202
+MODIFIED  ./README.md                           before=8286a2c9eaab351e8ba85d1a059273885ad1ac324a1562fa064d047663cf90d7  after=db1f8466a6ec3e7cec6b1527bcd5f348ceaf069253160ebeef308e9bf36220fb
+MODIFIED  ./calc.c                              before=5b92287ed4c54f12d1370c216f28e59b1b2d5f270b571e1339ea1b49e200c16c  after=c57647a25abe13d6c9f0784db2ec5b74527c6200479e531ff8db94e4f72c9fd3
+MODIFIED  ./calc.h                              before=505125931bc1e369b85e3d14b6925703a6581924053390ede91ebdaf2c6720f4  after=44b44db2191affc7fda4b0ab71b695cd872c0402eee5aaaf60e3181a40150229
+ADDED     ./docs/reports_round4/round4_report.md  before=ABSENT  after=46a0a0d050bcc0a1120d3ddd289d86706a605a8cd5800d1e2987da77a2405dd5
+MODIFIED  ./http.c                              before=5031e038eddc540485c812cf820af2f6741683ff3bd6df73005024768ae93610  after=d8cca79fc11bc069b7f40f8f764295156aac3b3e6179b016478e8b48096bbfd3
+MODIFIED  ./http.h                              before=e39d832668b82fc9b13dca918f63a8d3972d19366a779d9d2b6a5bfb561d3550  after=91018a5868ff9b46021bc2e0f8b80980e115f3c949b04f7e695abe11c25d2764
+MODIFIED  ./keys.c                              before=e07195954c6116df3fed995cc0d12e0e71e642162ae5cb46f65b93c104ac1b16  after=8e19616a4bdc936e482057568d32197c473be8f798220aa035bdb5df0486d22c
+MODIFIED  ./main.c                              before=9a07e9a1b95093e4d710c486376e2f3b294c49d8db5107e16486b619e9cadb95  after=1413e2c53c93e8b7517e3f26de03bcc41ae06f177546d0acc86bd42626cb22a4
+MODIFIED  ./package.json                        before=261d844e9679978f746daadf7ac467084603be8e53c7b38a11ce6faba1b90f68  after=22de0c21bf6dda4095b4a1af8e524ffd144af207274d937d2bd455411c6db8ae
+MODIFIED  ./session.c                           before=24b95341d2177d7098429a5c6e8c93d1fff8cb1af740f1df9e5f78beced0fbca  after=85dc0807a8fe547863d9a20fce22d914070f4d6f3c3e799bd84b601fcb97a0c5
+MODIFIED  ./session.h                           before=1299baf4f051bb83fa125c692212618e627e9b427f16aff1238aa7308cfe99c1  after=1cdb41712a2074a10b8491134f2f3f6a0694936e5dd61e2c8ec5be02e8a4ff87

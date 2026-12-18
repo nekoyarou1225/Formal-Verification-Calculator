@@ -1,0 +1,65 @@
+=== Round 5 Selftest Log: gcc_asan_ubsan ===
+UTC: 2026-12-18T08:20:17Z
+Command: /tmp/fvcalc_r5_asan --selftest
+BinarySHA256: 34bb92d352d3aa9dbefcf3ad5c3fe76486360f9dabcc2500e7df8c397f5da450
+ExitCode: 0
+--- STDOUT ---
+=== Formal Verification Calculator --selftest (NDEBUG-independent) ===
+[PASS] 0. bignum_x86_64.S add/sub carry/borrow propagation
+[PASS] 1. SHA-256 NIST vectors via sha256_x86_64.S
+[PASS] 2. Baseline V&V arithmetic, floor %, 2^4096/4097 limits
+[PASS] 3. Negative integer powers & complex/0^-1 Fail-Closed
+[PASS] 4. Scientific notation & implicit multiplication
+[PASS] 5. sqrt(9/16), sqrt(2), 5!, ncr, npr, gcd, lcm, 1001! blocked, FMT_ENG
+[PASS] 6. Trig RAD/DEG & domain errors
+[PASS] 7. Constants classification & 629 exhaustive unit conversion pairs + absolute-zero checks
+[PASS] 8. Unknown idents, nesting > 32, 120/121 digits, empty input rejected
+[PASS] 9. SHA-256 audit log chain verify -> tamper -> restore
+[PASS] 10. SMT-LIB2 & TLA+ generators
+[PASS] 11. Generated C11 & x86-64 ASM compiled & executed output equivalence verified
+[PASS] 12. Keypad whitelist validation & function-prefix backspace
+[MEM] RSS baseline=92980 KB | 1=96204 KB | 10=98508 KB | 100=101388 KB | 500=114188 KB | 1000=132236 KB | Peak(VmHWM)=132236 KB
+[MEM] ASan shadow/quarantine overhead active (delta=39256 KB); checking positive sample only
+[MEM] 50 evals + 50 audit entries RSS delta: +22096 KB
+[MEM] RSS after session_store_free: 156764 KB
+[PASS] 13. Session tokens, TTL, LRU eviction & memory RSS benchmark
+[PASS] 14. Hardened --audit-dir persistence, restart reload, corruption/truncation/symlink/perm fail-closed
+[PASS] 15. Strict HTTP/1.1 parser, trusted-proxy XFF, form decode/%00/HPP rejection, router
+[PASS] 16. IP token-bucket rate limiter
+[PASS] 17. --emit-panel HTML5/CSS3 zero-JS & exact single rendering of all 50 keys
+[BLOCKED] clang not installed in environment (BLOCKED_TOOL_UNAVAILABLE)
+[BLOCKED] z3 SMT solver not installed (SMT-LIB2 remains SPEC_GENERATED_ONLY)
+[BLOCKED] cvc5 SMT solver not installed (SMT-LIB2 remains SPEC_GENERATED_ONLY)
+[BLOCKED] tlc model checker not installed (TLA+ remains SPEC_GENERATED_ONLY)
+[PASS] 19. Round 3 HMAC-SHA256, --audit-key Fail-Closed, XFF & Proxy Concurrency (42 checks)
+[PASS] 20. Round 4 Fail-Closed Crypto, RFC 4231 TC1-7, Export Escaping, Durability & Rate-Limit Anti-Exhaustion (65 checks)
+[PASS] 21. Round 5 Independent Verifier State, Multiprocess .audit.lock & File-Type Hardening (35 checks)
+
+BASELINE_SUMMARY: PASS=2632 FAIL=0 BLOCKED=4
+ROUND3_SUMMARY: PASS=42 FAIL=0
+ROUND4_SUMMARY: PASS=65 FAIL=0
+ROUND5_SUMMARY: PASS=35 FAIL=0
+SUMMARY: PASS=2774 FAIL=0 BLOCKED=4
+ALL EXECUTABLE SELFTESTS PASSED (baseline=2632 + round3=42 + round4=65 + round5=35 = 2774 checks PASS, 4 external tools BLOCKED_TOOL_UNAVAILABLE)
+--- STDERR ---
+FATAL: --audit-dir error: audit verification failed on startup (7ff83248b5ef34181ebd23f860a1c7f6795bd8a376c0f119a3b0cf9a1ac1d202.log): insecure audit file type/links/owner/permissions: 7ff83248b5ef34181ebd23f860a1c7f6795bd8a376c0f1
+FATAL: --audit-dir error: audit verification failed on startup (7ff83248b5ef34181ebd23f860a1c7f6795bd8a376c0f119a3b0cf9a1ac1d202.log): audit file EOF truncated or NUL byte present: 7ff83248b5ef34181ebd23f860a1c7f6795bd8a376c0f119a3
+FATAL: --audit-dir error: symlink rejected in audit-dir: 7ff83248b5ef34181ebd23f860a1c7f6795bd8a376c0f119a3b0cf9a1ac1d202.log
+FATAL: --audit-dir error: audit-dir '/tmp/fv_selftest_SQITAI/audit' has insecure owner or permissions (require 0700 owned by euid)
+FATAL: --audit-key error: KEY_INVALID: cannot lstat --audit-key '/tmp/fv_selftest_SQITAI/keys_r3/nonexistent.key': No such file or directory
+FATAL: --audit-key error: KEY_INVALID: --audit-key length 16 bytes out of required range (32..256)
+FATAL: --audit-key error: KEY_INVALID: --audit-key must not be all-zero
+FATAL: --audit-key error: KEY_INVALID: --audit-key '/tmp/fv_selftest_SQITAI/keys_r3/perm644.key' has insecure owner/mode (require 0400/0600 owned by euid)
+FATAL: --audit-key error: KEY_INVALID: --audit-key '/tmp/fv_selftest_SQITAI/keys_r3/sym.key' must be a regular non-symlink file
+FATAL: --audit-key error: KEY_INVALID: --audit-key MUST be stored outside --audit-dir
+FATAL: --audit-dir error: audit verification failed on startup (ef112ea2b0224ae58b4e3a072c877c7f6839c0946caaccfafc6e5f74d32336a9.log): KEY_MISSING: HMAC-signed log requires --audit-key (ef112ea2b0224ae58b4e3a072c877c7f6839c0946caac
+FATAL: --audit-dir error: audit verification failed on startup (ef112ea2b0224ae58b4e3a072c877c7f6839c0946caaccfafc6e5f74d32336a9.log): TAMPER_DETECTED: HMAC-SHA256 mismatch in ef112ea2b0224ae58b4e3a072c877c7f6839c0946caaccfafc6e5f7
+FATAL: --audit-dir error: audit verification failed on startup (ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff.log): TAMPER_DETECTED: HMAC-SHA256 mismatch in fffffffffffffffffffffffffffffffffffffffffffffffffffffff
+FATAL: --audit-dir error: audit verification failed on startup (774458beb4d9ef4762f19bc4e76b6db48e84a47c3a535c0add8c6a66006b7b46.log): audit file EOF truncated or NUL byte present: 774458beb4d9ef4762f19bc4e76b6db48e84a47c3a535c0add
+FATAL: --audit-dir error: AUDIT_DIR_IN_USE: audit-dir '/tmp/fv_selftest_SQITAI/audit_r5' is already locked by another running instance
+FATAL: --audit-dir error: non-regular entry rejected in audit-dir: evil.fifo
+FATAL: --audit-dir error: hardlink rejected in audit-dir: f970119cf4edacbb4e84dfa39848e5d29e84ee2dee86ea9b80d1fae9c73dd124.log
+FATAL: --audit-dir error: audit verification failed on startup (0000000000000000000000000000000000000000000000000000000000000000.log): audit file empty or oversized (0 bytes): 0000000000000000000000000000000000000000000000000000000
+FATAL: --audit-dir error: unexpected file in audit-dir: stray.txt
+FATAL: --audit-dir error: .audit.lock in '/tmp/fv_selftest_SQITAI/audit_r5' failed regular/nlink/owner/perm security checks
+FATAL: --audit-dir error: cannot open .audit.lock in '/tmp/fv_selftest_SQITAI/audit_r5' (O_NOFOLLOW): Too many levels of symbolic links
