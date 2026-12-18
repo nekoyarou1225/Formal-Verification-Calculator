@@ -1,9 +1,0 @@
-=== Round 4 Live HTTP Conformance, Escaping & Concurrency ===
-[INFO] Server PID=11259, port=35057, steady fd_base=5
-[PASS] GET / -> 200 OK, CSP/nosniff/DENY present, zero <script>, sid=612a2abc2d0f...
-[PASS] POST /op keypad 7*6=42 -> 200 OK, Panel 6 shows AUDIT_DURABLE
-[PASS] POST /op dl=audit -> 200 OK (891 bytes), control chars/quotes escaped cleanly
-[PASS] HTTP negative status conformance: 405, 404, 415, 413, 414, 400
-[PASS] Slowloris partial header -> 408 Request Timeout within --timeout-ms 900
-[PASS] 16 held sockets saturate cap -> 17th request gets 503 Service Unavailable
-[PASS] Concurrency recovery -> 200 OK; zero FD leak (fd_base=5 == fd_after=5)

@@ -13,6 +13,13 @@
  * uint32_t bn_asm_sub_limbs(uint32_t *dst, const uint32_t *a, const uint32_t *b, size_t len);
  *   rdi = dst, rsi = a, rdx = b, rcx = len -> returns borrow out (0 or 1) in eax
  */
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 neko
+ * 本ソフトウェアは現状のまま(AS IS)提供され、いかなる保証もありません。
+ * 利用は自己責任で、作者(neko)は、法的に有効な範囲で、利用により生じた損害について責任を負いません。
+ * 既知の制限は今後のアップデートで修正・改善する予定ですが、確約ではありません。
+ */
 
 .text
 .globl bn_asm_add_limbs

@@ -1,30 +1,29 @@
 # Security Policy
 
-## Scope & Architecture Boundaries
-Formal Verification Calculator is implemented as a **C11 + x86-64 GNU Assembly + Zero-JS HTML5/CSS3** backend server (`fvcalc`) designed to run locally on **`127.0.0.1`** by default.
-- The compiled calculation engine (`./fvcalc`) has **zero dependency on Node.js, Python, JavaScript, or external APIs**.
-- Helper lifecycle/audit/verification scripts under `scripts/` and `tests/` require `python3` for TCP/HTTP probing, JSON/regex inspection, and GitHub publish inventory verification.
+## 免責事項および対応方針（無保証・時期未確約）
+- 本ソフトウェア（Formal Verification Calculator）は **現状のまま（AS IS）** 提供され、**無保証（NO WARRANTY）**・自己責任での利用となります。作者（`neko`）は、法的に有効な範囲で、本ソフトウェアの利用により生じた損害について責任を負いません。
+- セキュリティ報告に対する**対応時期・修正時期・修正実施の有無は確約しません**。
+- 本ソフトウェアは第三者によるセキュリティ監査を受けていない実験的ソフトウェアです。
 
-## Supported Environment
-- Linux x86-64 (Ubuntu / Debian / Chromebook Linux Crostini)
-- Windows native (non-WSL) and macOS are not officially verified or supported.
+## 脆弱性の報告方法
+脆弱性の疑いを発見した場合は、公開の GitHub Issue やコメント欄に再現手順・エクスプロイト・機密ログを書き込まないでください。
 
-## Critical Operational Security Rules
-1. **Loopback Default**: Keep the server bound to `127.0.0.1` (`./scripts/start.sh`). Never expose plaintext HTTP on `0.0.0.0` to untrusted networks without TLS termination, authentication, and network access control.
-2. **Audit Signing Keys (`--audit-key`)**:
-   - Store keys outside `--audit-dir` in a `0700` directory with file mode `0400` or `0600` (32..256 non-zero bytes, regular non-symlink file).
-   - **NEVER commit or upload `*.key`, `*.pem`, `*audit_key*`, `.env*`, or `audit/` logs to GitHub.**
-   - If a key may ever have been exposed, delete the file AND immediately **revoke / rotate** the key and switch to a fresh `--audit-dir`.
-3. **Pre-Release Supply-Chain & Staging Hygiene**:
-   - Always run `./scripts/security-audit.sh` (workspace, secret patterns, symlinks/special files, `.gitignore`, 1:1 publish manifest parity) and `./scripts/security-audit.sh --staged` (verifies `git ls-files --stage -z` modes and staged blobs) before pushing to GitHub.
-   - Internal sandbox/attachment paths (`.aistudio/`, `public/`) and compiled/runtime artifacts (`fvcalc`, `*.o`, `run/`, `*.pid`, `deploy/cloudflare/state/`) are strictly excluded from publishing.
-4. **Known Threat Model Limits**:
-   - Single-host file logging with `--audit-key` detects entry modification, truncation/NUL injection, and cross-session log substitution (`TAMPER_DETECTED`), but cannot detect full-file rollback to an earlier valid prefix without external append-only storage (`ROLLBACK_NOT_DETECTED`).
-   - `--trusted-proxy` validates a single IPv4 reverse proxy hop; multi-hop proxy chains and IPv6 `X-Forwarded-For` are not supported.
+報告手段としては、**GitHub の Security Advisories（Private vulnerability reporting）のみ** を使用してください（メールアドレスでの受付は行っていません）：
 
-## Reporting a Vulnerability
-Do **not** open a public GitHub Issue with exploit details, private logs, or key material.
-Contact the repository maintainer privately via GitHub Security Advisories (Private Vulnerability Reporting, if enabled on the published repository) or direct maintainer contact details published upon release, including:
-- Affected version/commit hash and OS/compiler details (`gcc --version`, `uname -a`)
-- Minimal reproducible expression or HTTP request (without real keys or sensitive data)
-- Output of `./fvcalc --selftest` or `./scripts/build.sh --san` if applicable
+- 報告先: `<GITHUB-REPO-URL>/security/advisories/new`
+  （※ リポジトリ公開時に `<GITHUB-REPO-URL>` を実際の GitHub リポジトリ URL に置換してください）
+
+報告時には可能な範囲で以下をご記載ください（秘密鍵や実際の機密データは絶対に含めないでください）：
+- 該当バージョン（`./fvcalc --version` の出力）および OS / コンパイラ環境（`uname -a`, `gcc --version`）
+- 問題が再現する最小限の入力式または HTTP リクエスト
+- ASan/UBSan 付き `--selftest` 出力などの再現情報
+
+## 運用上のセキュリティ境界
+1. **ローカルバインドの徹底**: 既定の待受先は `127.0.0.1` です。C 側には TLS 実装がないため、公開ネットワークへ平文 HTTP で直接公開しないでください。本番・公開利用時は必ず利用者側で TLS 終端リバースプロキシとアクセス制限を構成してください。
+2. **監査署名鍵と監査ログの管理**:
+   - `--audit-key` は `--audit-dir` の外側・権限 `0700` ディレクトリ内に `0400` または `0600`（32〜256 バイト・非全ゼロの通常ファイル）として配置してください。
+   - **`.env*`, `*.key`, `*.pem`, `*audit_key*`, `audit/`, `audit_logs/` を絶対に GitHub へコミット・公開しないでください。**
+   - 万一鍵が漏えいした可能性がある場合は直ちに鍵を破棄・差し替え、新しい `--audit-dir` へ切り替えてください。
+3. **既知の脅威モデル上の限界**:
+   - 追記専用外部ストレージのない単一ホスト構成では、ログファイル全体をより古い有効状態へ巻き戻すロールバック攻撃自体は検知できません（`ROLLBACK_NOT_DETECTED`）。
+   - `--trusted-proxy` は単一の IPv4 プロキシのみを検証し、多段プロキシや IPv6 `X-Forwarded-For` には対応していません。

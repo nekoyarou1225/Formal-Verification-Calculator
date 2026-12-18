@@ -1,8 +1,0 @@
-=== TEST-15: Browser UI Verification Status & Zero-JS Form Parity ===
-TOOL_google-chrome=MISSING
-TOOL_chromium=MISSING
-TOOL_chromium-browser=MISSING
-TOOL_playwright=MISSING
-TOOL_npx=/usr/local/bin/npx
-BROWSER_UI_REAL_CLICK_STATUS=BLOCKED (google-chrome/chromium/playwright not installed; production Cloudflare URL not configured -> URL_NOT_CONFIGURED)
-LOCAL_FILE_PARITY_PASS: op=http://127.0.0.1:8080/op (3/10), convert=http://127.0.0.1:8080/convert (254)

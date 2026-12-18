@@ -2,7 +2,14 @@
   Formal Verification Calculator — Static Front Panel (Zero JavaScript)
   設定箇所: バックエンドURLを変更する場合は以下の 2箇所 (form action / formaction) と
   meta Content-Security-Policy の form-action オリジン、または以下を再実行してください:
-    ./scripts/build-local-html.sh
+    ./fvcalc --emit-panel http://127.0.0.1:8080/op > deploy/local/index.html
+-->
+<!--
+  SPDX-License-Identifier: MIT
+  Copyright (c) 2026 neko
+  本ソフトウェアは現状のまま(AS IS)提供され、いかなる保証もありません。
+  利用は自己責任で、作者(neko)は、法的に有効な範囲で、利用により生じた損害について責任を負いません。
+  既知の制限は今後のアップデートで修正・改善する予定ですが、確約ではありません。
 -->
 <!DOCTYPE html>
 <html lang="ja">
@@ -21,6 +28,7 @@ button, input, select, textarea { font-family: inherit; }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .app-shell { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 100vh; width: 100%; }
 .panel-shell { max-width: 520px; margin: 0 auto; min-height: 100vh; border-left: 1px solid var(--border-light); border-right: 1px solid var(--border-light); background: var(--bg-light); }
+.site-footer { padding: 10px 14px; font-size: 11px; color: var(--ink-muted); background: var(--bg-light-subtle); border-top: 1px solid var(--border-light); text-align: center; }
 @media (max-width: 540px) { .panel-shell { border-left: none; border-right: none; } }
 @media (min-width: 1000px) { .app-shell { grid-template-columns: 460px minmax(0, 1fr); } }
 .left-pane { background: var(--bg-light); border-bottom: 1px solid var(--border-light); display: flex; flex-direction: column; min-width: 0; }
@@ -468,5 +476,6 @@ button, input, select, textarea { font-family: inherit; }
 </form>
 </section>
 </main>
+<footer class="site-footer">© 2026 neko / MIT License / 無保証・自己責任 / 既知の制限は今後のアップデートで修正予定です</footer>
 </body>
 </html>

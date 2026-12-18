@@ -1,3 +1,10 @@
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 neko
+ * 本ソフトウェアは現状のまま(AS IS)提供され、いかなる保証もありません。
+ * 利用は自己責任で、作者(neko)は、法的に有効な範囲で、利用により生じた損害について責任を負いません。
+ * 既知の制限は今後のアップデートで修正・改善する予定ですが、確約ではありません。
+ */
 #include "keys.h"
 #include "consts.h"
 #include "units.h"
@@ -325,6 +332,7 @@ static void append_shared_css(StrBuf *html) {
         "@media (max-width: 480px) { .audit-kv { grid-template-columns: 80px minmax(0, 1fr); } .inspector-body { padding: 10px; } .calc-section, .summary-section { padding-left: 12px; padding-right: 12px; } }\n"
         ".audit-k { color: var(--vsc-ink-muted); }\n"
         ".audit-v { font-family: var(--font-mono); color: #e5e7eb; word-break: break-all; }\n"
+        ".site-footer { grid-column: 1 / -1; padding: 10px 14px; font-size: 11px; color: var(--ink-muted); background: var(--bg-light-subtle); border-top: 1px solid var(--border-light); text-align: center; }\n"
     );
     sb_append(html, "</style>\n");
 }
@@ -480,7 +488,14 @@ void keys_render_panel_html(const char *post_url, StrBuf *html) {
     sb_append(html, "  Formal Verification Calculator — Static Front Panel (Zero JavaScript)\n");
     sb_append(html, "  設定箇所: バックエンドURLを変更する場合は以下の 2箇所 (form action / formaction) と\n");
     sb_append(html, "  meta Content-Security-Policy の form-action オリジン、または以下を再実行してください:\n");
-    sb_append(html, "    ./fvcalc --emit-panel https://YOUR-DOMAIN.example/op > index.html\n");
+    sb_append(html, "    ./fvcalc --emit-panel http://127.0.0.1:8080/op > index.html\n");
+    sb_append(html, "-->\n");
+    sb_append(html, "<!--\n");
+    sb_append(html, "  SPDX-License-Identifier: MIT\n");
+    sb_append(html, "  Copyright (c) 2026 neko\n");
+    sb_append(html, "  本ソフトウェアは現状のまま(AS IS)提供され、いかなる保証もありません。\n");
+    sb_append(html, "  利用は自己責任で、作者(neko)は、法的に有効な範囲で、利用により生じた損害について責任を負いません。\n");
+    sb_append(html, "  既知の制限は今後のアップデートで修正・改善する予定ですが、確約ではありません。\n");
     sb_append(html, "-->\n");
     sb_append(html, "<!DOCTYPE html>\n<html lang=\"ja\">\n<head>\n");
     sb_append(html, "<meta charset=\"UTF-8\">\n");
@@ -549,7 +564,9 @@ void keys_render_panel_html(const char *post_url, StrBuf *html) {
     render_constants_details(html);
     render_unit_converter_details(html, conv_url, "length", "", "in", "mm");
 
-    sb_append(html, "</form>\n</section>\n</main>\n</body>\n</html>\n");
+    sb_append(html, "</form>\n</section>\n</main>\n"
+                    "<footer class=\"site-footer\">© 2026 neko / MIT License / 無保証・自己責任 / 既知の制限は今後のアップデートで修正予定です</footer>\n"
+                    "</body>\n</html>\n");
 }
 
 /* =========================================================================
@@ -1022,7 +1039,9 @@ void keys_render_ssr_page(const CalcSession *sess, const SessionStore *store,
     }
     sb_append(html, "</div>\n</div>\n</section>\n");
 
-    sb_append(html, "</div>\n</main>\n</div>\n</body>\n</html>\n");
+    sb_append(html, "</div>\n</main>\n"
+                    "<footer class=\"site-footer\">© 2026 neko / MIT License / 無保証・自己責任 / 既知の制限は今後のアップデートで修正予定です</footer>\n"
+                    "</div>\n</body>\n</html>\n");
 
     sb_free(&smt_code);
     sb_free(&tla_code);

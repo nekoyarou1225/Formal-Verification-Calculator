@@ -1,1 +1,0 @@
-scripts/verify-pages-artifacts.py:144:            if fn != "404.html" and ("YOUR-BACKEND.example" in txt or "YOUR-DOMAIN.example" in txt or "<REAL-DOMAIN>" in txt):

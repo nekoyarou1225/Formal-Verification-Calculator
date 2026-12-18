@@ -7,7 +7,7 @@
 *audit_key*
 *.secret
 
-# Runtime Audit State (may contain sensitive operation logs)
+# Runtime Audit State (never commit audit logs)
 audit/
 audit_logs/
 
@@ -17,19 +17,22 @@ fvcalc_*
 *.o
 *.out
 
-# Local Dev / Temporary Workspaces / External Deploy State
-node_modules/
-dist/
-.DS_Store
-tmp/
-/tmp/
+# Local Runtime / Temporary / Editor Artifacts
 run/
 *.pid
+tmp/
+.DS_Store
 *.bak
 *~
-deploy/cloudflare/state/
 
-# AI Studio / Chat Attachments / Internal Sandbox State (Never publish to GitHub)
+# Excluded Evidence, Round Reports, Non-C11/ASM/HTML5 Tooling & Sandbox Internal Paths
+evidence/
+docs/reports_round*/
+Makefile
+package.json
+node_modules/
+dist/
+scripts/
+tests/
 .aistudio/
 public/
-

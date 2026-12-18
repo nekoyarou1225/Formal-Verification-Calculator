@@ -1,5 +1,0 @@
-UTC: 2026-12-18T09:10:35Z
-PUBLIC_HTTPS_STATUS: PUBLIC_HTTPS_UNVERIFIED / BLOCKED
-wrangler_cli: WRANGLER_NOT_INSTALLED
-cloudflare_auth: CLOUDFLARE_AUTH_REQUIRED (no credentials or API token configured)
-pages_production_index: PAGES_INDEX_MISSING (no placeholder or fake .trycloudflare.com written)

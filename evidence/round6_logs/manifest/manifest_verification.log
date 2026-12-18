@@ -1,9 +1,0 @@
-=== Round 6 Manifest & Evidence Verification ===
-UTC: 2026-12-18T08:45:01Z
-FrozenFilesIdentical: 19/19 (PASS)
-PriorRoundsUntouched: PASS (0 changes in round2..5)
-NewAddedFilesCount: 10
-Round6EvidenceFilesCount: 15
-ZeroByteFiles: 0 (PASS)
-DuplicateFilenames: 0 (PASS)
-ReportCitedEvidencePaths: 11/11 (PASS)

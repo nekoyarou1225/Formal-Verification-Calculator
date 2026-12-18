@@ -1,28 +1,33 @@
 # Contributing to Formal Verification Calculator
 
-Contributions are welcome once the repository owner establishes the public license in `LICENSE`.
+## ライセンスおよび著作権表示の方針
+- 投稿された貢献（Pull Request・パッチ・提案等）は、すべて **MIT License** で提供されるものとみなします。
+- 著作権者表示は **`neko`**（`Copyright (c) 2026 neko`）を維持します。
+- 新規または修正したソースファイルには、`SPDX-License-Identifier: MIT` および著作権・免責コメントブロックを維持・付与してください。
 
-## Core Architectural Invariants (Mandatory)
-1. **Language Stack**: Keep core calculation, V&V, formal specification generation, auditing, and HTTP serving in **C11 + x86-64 GNU Assembly (`*.S`)** with **Zero-JS HTML5/CSS3** UI.
-2. **Zero External Runtime Dependencies in Engine**:
-   - Do NOT introduce Node.js, Python, npm runtime packages, external CDNs, or external AI APIs into the C11/ASM calculation engine (`./fvcalc`).
-   - `python3` is required **only** by operator helper/audit/test scripts under `scripts/` and `tests/`.
-3. **Compiler Strictness**:
-   - All C code must compile cleanly with zero warnings under:
-     `-std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -ffp-contract=off`
-4. **Honest Reporting**:
-   - Never fake `PASS` for unavailable external tools (`z3`, `cvc5`, `tlc`, `clang`) or uninitialized Git repos. Report unavailable states honestly as `BLOCKED`.
-5. **Security & Secrets Hygiene**:
-   - Never commit `.env*`, `*.key`, `*.pem`, `audit/`, built binaries (`fvcalc`, `*.o`), `.aistudio/`, or `public/`.
-   - Keep `evidence/round11_logs/manifest/github_publish_inventory.txt` strictly reconciled with actual publishable files.
+## 開発上の必須制約
+1. **許可された実装言語のみ使用**:
+   - プログラムコードに使用できるのは **C11**、**x86-64 アセンブリ（GNU `as`, `.intel_syntax noprefix`）**、**HTML5（`<style>` 内の CSS を含む）** のみです。
+   - JavaScript、TypeScript、Python、Shell スクリプト、Makefile、JSON 設定ファイル等は追加しないでください。
+2. **計算エンジンと既存機能の維持**:
+   - 外部ライブラリ・外部通信・外部 AI API 呼び出しを追加しないでください。
+   - 未導入の外部検証ツール（`z3`, `cvc5`, `tlc`, `clang`）について、`PASS` や「証明済み」と偽った出力をせず、誠実に `BLOCKED` として報告してください。
+3. **コンパイラ厳格条件**:
+   以下のコンパイルオプションで警告ゼロとなること：
+   ```bash
+   gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -O2 -ffp-contract=off \
+     -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie \
+     main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c \
+     sha256_x86_64.S bignum_x86_64.S -lm -o fvcalc
+   ```
+4. **秘密情報・生成物の除外**:
+   - `.env*`, `*.key`, `*.pem`, `*audit_key*`, `audit/`, `fvcalc`, `*.o`, `run/`, `*.pid` 等をコミットしないでください。
 
-## Verification Checklist Before Submitting Changes
+## 変更提出前の確認手順
 ```bash
-./scripts/setup.sh
-make clean && make
-./fvcalc --selftest
-make verify
-./scripts/security-audit.sh
-# When staged in Git:
-./scripts/security-audit.sh --staged
+gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -g -O1 \
+  -fsanitize=address,undefined -fno-omit-frame-pointer -ffp-contract=off \
+  main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c \
+  sha256_x86_64.S bignum_x86_64.S -lm -o /tmp/fvcalc_san && /tmp/fvcalc_san --selftest
+./fvcalc --version
 ```

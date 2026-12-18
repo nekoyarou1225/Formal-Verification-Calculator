@@ -18,6 +18,13 @@
  * main.c — CLI Dispatcher, Self-Test (--selftest), Static Panel Emitter (--emit-panel)
  * Pure C11 + x86-64 Assembly (GNU as) + HTML5/CSS3 (Zero JS, Zero external dependencies)
  */
+/*
+ * SPDX-License-Identifier: MIT
+ * Copyright (c) 2026 neko
+ * 本ソフトウェアは現状のまま(AS IS)提供され、いかなる保証もありません。
+ * 利用は自己責任で、作者(neko)は、法的に有効な範囲で、利用により生じた損害について責任を負いません。
+ * 既知の制限は今後のアップデートで修正・改善する予定ですが、確約ではありません。
+ */
 
 #include "bignum.h"
 #include "calc.h"
@@ -41,6 +48,16 @@
 #include <unistd.h>
 
 #define DEFAULT_PORT 8080
+#define FVCALC_VERSION "1.0.0"
+
+static const char *fvcalc_version_string(void) {
+    return
+        "Formal Verification Calculator " FVCALC_VERSION "\n"
+        "Copyright (c) 2026 neko\n"
+        "License: MIT License (SPDX-License-Identifier: MIT)\n"
+        "Disclaimer: 本ソフトウェアは現状のまま(AS IS)提供され、無保証・自己責任です。\n"
+        "作者(neko)は法的に有効な範囲で、利用により生じた損害について責任を負いません。\n";
+}
 
 static int g_test_pass = 0;
 static int g_test_fail = 0;
@@ -1838,6 +1855,17 @@ static int run_selftest(void) {
     free(r_mem);
     rmdir(tmp_dir);
 
+    /* 22. --version output verification */
+    {
+        const char *ver = fvcalc_version_string();
+        TEST_CHECK(ver != NULL &&
+                   strstr(ver, "neko") != NULL &&
+                   strstr(ver, "MIT") != NULL &&
+                   strstr(ver, "無保証") != NULL,
+                   "--version output contains neko, MIT, and no-warranty notice");
+        printf("[PASS] 22. --version outputs neko, MIT License, and no-warranty notice\n");
+    }
+
     printf("\nBASELINE_SUMMARY: PASS=%d FAIL=%d BLOCKED=%d\n", g_test_pass, g_test_fail, g_test_blocked);
     printf("ROUND3_SUMMARY: PASS=%d FAIL=%d\n", g_r3_pass, g_r3_fail);
     printf("ROUND4_SUMMARY: PASS=%d FAIL=%d\n", g_r4_pass, g_r4_fail);
@@ -1860,10 +1888,11 @@ static int run_selftest(void) {
 static void print_usage(const char *prog) {
     fprintf(stderr,
             "Usage:\n"
+            "  %s --version\n"
             "  %s --selftest\n"
             "  %s --emit-panel <POST_URL>\n"
             "  %s [--bind <IPv4>] [--audit-dir <DIR>] [--audit-key <KEY_FILE>] [--trusted-proxy <IPv4>] [--timeout-ms <MS>] [port]\n",
-            prog, prog, prog);
+            prog, prog, prog, prog);
 }
 
 int main(int argc, char **argv) {
@@ -1876,7 +1905,14 @@ int main(int argc, char **argv) {
     int seen_port = 0;
 
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--selftest") == 0) {
+        if (strcmp(argv[i], "--version") == 0) {
+            if (argc != 2) {
+                print_usage(argv[0]);
+                return 1;
+            }
+            printf("%s", fvcalc_version_string());
+            return 0;
+        } else if (strcmp(argv[i], "--selftest") == 0) {
             if (argc != 2) {
                 print_usage(argv[0]);
                 return 1;
