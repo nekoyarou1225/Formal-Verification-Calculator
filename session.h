@@ -159,6 +159,11 @@ typedef struct {
     int exact_dec_terminating;
     int exact_dec_truncated;
 
+    int ans_bound_has;
+    int ans_bound_is_exact;
+    BigRat ans_bound_rat;
+    double ans_bound_float;
+
     int has_float;
     double float_val;
     long double ldbl_val;

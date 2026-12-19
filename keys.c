@@ -7,10 +7,13 @@
  */
 #include "keys.h"
 #include "consts.h"
+#include "perf.h"
 #include "units.h"
+#include <inttypes.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 /* =========================================================================
  * Single Source of Truth Keypad Definition Table
@@ -195,6 +198,33 @@ static void append_shared_css(StrBuf *html) {
         ".brand-title { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }\n"
         ".brand-sub { margin: 2px 0 0; font-size: 11px; color: var(--ink-muted); }\n"
         ".offline-tag { font-size: 11px; font-weight: 600; color: var(--ink-secondary); border: 1px solid var(--border-light); background: var(--bg-light-subtle); padding: 3px 8px; border-radius: 6px; white-space: nowrap; }\n"
+    );
+    sb_append(html,
+        ".header-tags { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }\n"
+        ".diag-link { text-decoration: none; color: var(--ink-primary); }\n"
+        ".diag-link:hover { background: var(--bg-light-hover); border-color: #c4c4cc; }\n"
+        ".diag-shell { max-width: 1120px; margin: 0 auto; padding: 18px 16px 32px; }\n"
+        ".diag-topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--border-light); margin-bottom: 16px; }\n"
+        ".diag-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }\n"
+        ".diag-pill { text-decoration: none; font-size: 11.5px; font-weight: 600; color: var(--ink-primary); border: 1px solid var(--border-light); background: var(--bg-light-subtle); padding: 4px 9px; border-radius: 6px; }\n"
+        ".diag-pill:hover { background: var(--bg-light-hover); }\n"
+        ".diag-pill.active { background: #111111; color: #ffffff; border-color: #111111; }\n"
+        ".diag-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }\n"
+        ".diag-card { border: 1px solid var(--border-light); border-radius: 10px; background: var(--bg-light); overflow: hidden; }\n"
+        ".diag-card-wide { grid-column: 1 / -1; overflow-x: auto; }\n"
+        ".diag-card-hdr { padding: 9px 12px; background: var(--bg-light-subtle); border-bottom: 1px solid var(--border-light); font-size: 12px; font-weight: 700; color: var(--ink-primary); display: flex; justify-content: space-between; align-items: center; gap: 8px; }\n"
+        ".diag-table { width: 100%; border-collapse: collapse; font-size: 12px; }\n"
+        ".diag-table th, .diag-table td { padding: 6px 10px; border-bottom: 1px solid var(--border-light); text-align: left; vertical-align: top; }\n"
+        ".diag-table tr:last-child th, .diag-table tr:last-child td { border-bottom: none; }\n"
+        ".diag-table th { color: var(--ink-muted); font-weight: 600; width: 46%; }\n"
+        ".diag-table td { font-family: var(--font-mono); color: var(--ink-primary); word-break: break-word; }\n"
+        ".diag-dist-table { width: 100%; border-collapse: collapse; font-size: 11.5px; }\n"
+        ".diag-dist-table th, .diag-dist-table td { padding: 6px 8px; border-bottom: 1px solid var(--border-light); text-align: right; white-space: nowrap; }\n"
+        ".diag-dist-table th:first-child, .diag-dist-table td:first-child { text-align: left; font-weight: 600; }\n"
+        ".diag-dist-table thead th { background: var(--bg-light-subtle); color: var(--ink-muted); font-weight: 700; }\n"
+        ".diag-dist-table td { font-family: var(--font-mono); color: var(--ink-primary); }\n"
+        ".diag-unavail { text-align: left !important; color: var(--ink-muted) !important; font-style: italic; }\n"
+        ".diag-note { font-size: 12px; color: var(--ink-secondary); background: var(--bg-light-subtle); border: 1px solid var(--border-light); border-radius: 8px; padding: 10px 12px; margin-top: 12px; line-height: 1.55; }\n"
         ".calc-section { padding: 14px 16px; border-bottom: 1px solid var(--border-light); position: relative; }\n"
         ".hidden-enter-btn { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; border: 0; padding: 0; }\n"
     );
@@ -546,7 +576,7 @@ void keys_render_panel_html(const char *post_url, StrBuf *html) {
                     "</div>\n");
     sb_append(html, "</div>\n");
 
-    sb_append(html, "<p class=\"limits-caption\">実数域のみ対応 · 定義域外や不正式は自動遮断</p>\n");
+    sb_append(html, "<p class=\"limits-caption\">実数域のみ対応 · 定義域外や不正式は自動遮断 · べき乗は単項符号より高優先 (-2^2 = -4)</p>\n");
 
     sb_append(html, "<div class=\"presets-row\" aria-label=\"検証プリセット\">\n");
     sb_append(html, "<button type=\"submit\" class=\"preset-btn\" name=\"preset\" value=\"0.1 + 0.2\">0.1 + 0.2</button>\n");
@@ -572,11 +602,15 @@ void keys_render_panel_html(const char *post_url, StrBuf *html) {
 /* =========================================================================
  * Server-Side Rendered Result + 6-Tab Inspector Page
  * ========================================================================= */
-void keys_render_ssr_page(const CalcSession *sess, const SessionStore *store,
-                          const char *active_tab, const char *notice_msg,
-                          StrBuf *html) {
+static void keys_render_ssr_page_core(const CalcSession *sess, const SessionStore *store,
+                                      const char *active_tab, const char *notice_msg,
+                                      StrBuf *html) {
+    uint64_t fmt_t0 = fv_perf_is_enabled() ? fv_perf_now_ns() : 0U;
     CalcResult *ev = (CalcResult *)calloc(1U, sizeof(CalcResult));
-    if (!ev) return;
+    if (!ev) {
+        html->err = 1;
+        return;
+    }
     session_fill_calc_result(sess, ev);
     int is_vv    = strcmp(active_tab, "vv") == 0;
     int is_smt   = strcmp(active_tab, "smt") == 0;
@@ -595,6 +629,19 @@ void keys_render_ssr_page(const CalcSession *sess, const SessionStore *store,
     calc_generate_tla(ev, &tla_code);
     calc_generate_c11(ev, &c11_code);
     calc_generate_asm(ev, &asm_code);
+    if (fv_perf_is_enabled()) {
+        uint64_t fmt_t1 = fv_perf_now_ns();
+        fv_perf_record_ssr_fmt(fmt_t1 >= fmt_t0 ? (fmt_t1 - fmt_t0) : 0U);
+    }
+    if (smt_code.err || tla_code.err || c11_code.err || asm_code.err) {
+        html->err = 1;
+        sb_free(&smt_code);
+        sb_free(&tla_code);
+        sb_free(&c11_code);
+        sb_free(&asm_code);
+        free(ev);
+        return;
+    }
 
     int is_idle = !sess->has_eval;
     const char *status_str = is_idle ? "READY" : calc_status_name(ev->status);
@@ -617,7 +664,7 @@ void keys_render_ssr_page(const CalcSession *sess, const SessionStore *store,
     sb_append(html, "<header class=\"app-header\">\n<div>\n");
     sb_append(html, "<h1 class=\"brand-title\">Formal Verification Calculator</h1>\n");
     sb_append(html, "<p class=\"brand-sub\">C11 + x86-64 ASM SSR · AST · 2系統V&amp;V · 形式仕様/低レイヤ · SHA-256</p>\n");
-    sb_append(html, "</div>\n<span class=\"offline-tag\">SSR · No-JS</span>\n</header>\n");
+    sb_append(html, "</div>\n<div class=\"header-tags\"><a href=\"/diag\" class=\"offline-tag diag-link\">診断 /diag</a><span class=\"offline-tag\">SSR · No-JS</span></div>\n</header>\n");
 
     sb_append(html, "<section class=\"calc-section\" aria-label=\"式入力とキーパッド\">\n");
     sb_append(html, "<form method=\"post\" action=\"/op\" accept-charset=\"utf-8\">\n");
@@ -683,7 +730,7 @@ void keys_render_ssr_page(const CalcSession *sess, const SessionStore *store,
     sb_append(html, "<button type=\"submit\" class=\"mode-btn\" name=\"action\" value=\"apply_fmt\">適用</button>");
     sb_append(html, "</div>\n</div>\n");
 
-    sb_append(html, "<p class=\"limits-caption\">実数域のみ対応 · 定義域外や不正式は自動遮断</p>\n");
+    sb_append(html, "<p class=\"limits-caption\">実数域のみ対応 · 定義域外や不正式は自動遮断 · べき乗は単項符号より高優先 (-2^2 = -4)</p>\n");
 
     sb_append(html, "<div class=\"presets-row\" aria-label=\"検証プリセット\">\n");
     sb_append(html, "<button type=\"submit\" class=\"preset-btn\" name=\"preset\" value=\"0.1 + 0.2\">0.1 + 0.2</button>\n");
@@ -747,7 +794,9 @@ void keys_render_ssr_page(const CalcSession *sess, const SessionStore *store,
                 sb_append_html(html, ev->exact_dec.text);
             }
             sb_append(html, "</span><span class=\"summary-sub\">");
-            if (!ev->exact_dec.terminating) {
+            if (strncmp(ev->exact_frac, "RESULT_DISPLAY_TRUNCATED", 24U) == 0) {
+                sb_append(html, "内部BigInt有理数は厳密算出済みですが、分数表示バッファ上限超過のため表示を省略しています（省略部分は0ではありません）。");
+            } else if (!ev->exact_dec.terminating) {
                 sb_append(html, "割り切れない値のため小数は近似値を併記（分数は完全厳密値）。");
             } else if (ev->exact_dec.truncated) {
                 sb_append(html, "桁数が大きいため小数は打ち切り近似を表示（分数は完全厳密値）。");
@@ -798,10 +847,17 @@ void keys_render_ssr_page(const CalcSession *sess, const SessionStore *store,
         sb_append_html(html, ev->block_reason);
         sb_append(html, "</span>");
         if (ev->error_pos >= 0 && ev->expr[0]) {
-            sb_append(html, "<div class=\"error-caret-box\">");
-            sb_append_html(html, ev->expr);
-            sb_append(html, "\n");
+            char flat_expr[sizeof(ev->expr)];
             size_t elen = strlen(ev->expr);
+            if (elen >= sizeof(flat_expr)) elen = sizeof(flat_expr) - 1U;
+            for (size_t i = 0; i < elen; i++) {
+                char ch = ev->expr[i];
+                flat_expr[i] = (ch == '\r' || ch == '\n' || ch == '\t') ? ' ' : ch;
+            }
+            flat_expr[elen] = '\0';
+            sb_append(html, "<div class=\"error-caret-box\">");
+            sb_append_html(html, flat_expr);
+            sb_append(html, "\n");
             size_t pos = (size_t)ev->error_pos;
             if (pos > elen) pos = elen;
             for (size_t i = 0; i < pos; i++) sb_append(html, " ");
@@ -1048,4 +1104,262 @@ void keys_render_ssr_page(const CalcSession *sess, const SessionStore *store,
     sb_free(&c11_code);
     sb_free(&asm_code);
     free(ev);
+}
+
+void keys_render_ssr_page(const CalcSession *sess, const SessionStore *store,
+                          const char *active_tab, const char *notice_msg,
+                          StrBuf *html) {
+    uint64_t t0 = 0U;
+    int perf_on = fv_perf_is_enabled();
+    if (perf_on) {
+        g_fv_perf.state = FV_ENG_SSR;
+        t0 = fv_perf_now_ns();
+    }
+    keys_render_ssr_page_core(sess, store, active_tab, notice_msg, html);
+    if (perf_on) {
+        uint64_t t1 = fv_perf_now_ns();
+        fv_perf_record_ssr(t1 >= t0 ? (t1 - t0) : 0U);
+        g_fv_perf.state = FV_ENG_IDLE;
+    }
+}
+
+static void format_utc_iso(time_t t, char *buf, size_t cap) {
+    if (t == 0) {
+        snprintf(buf, cap, "NONE");
+        return;
+    }
+    struct tm tm_utc;
+    if (gmtime_r(&t, &tm_utc) == NULL) {
+        snprintf(buf, cap, "UNAVAILABLE");
+        return;
+    }
+    strftime(buf, cap, "%Y-%m-%d %H:%M:%S UTC", &tm_utc);
+}
+
+static void render_diag_ring_row(StrBuf *html, const char *label, const FvLatencyRing *ring) {
+    FvLatencySummary s;
+    FvLatencyStatus st = fv_perf_get_named_ring_summary(ring, &s);
+    sb_append(html, "<tr><td>");
+    sb_append_html(html, label);
+    sb_printf(html, "</td><td>%zu (%" PRIu64 ")</td>",
+              ring ? ring->count : 0U, ring ? ring->total_seen : 0ULL);
+    if (st == FV_LATENCY_OK && s.count > 0U) {
+        sb_printf(html, "<td>%.2f</td><td>%.2f</td><td>%.2f</td><td>%.2f</td><td>%.2f</td><td>%.2f</td><td>%.2f</td></tr>\n",
+                  s.min_us, s.median_us, s.mean_us, s.p90_us, s.p95_us, s.p99_us, s.max_us);
+    } else {
+        sb_printf(html, "<td colspan=\"7\" class=\"diag-unavail\">UNAVAILABLE (%s)</td></tr>\n",
+                  fv_perf_latency_status_name(st));
+    }
+}
+
+void keys_render_diag_page(const SessionStore *store, int refresh_sec,
+                           int invalid_refresh, StrBuf *html) {
+    FvLatencySummary lat;
+    FvOsSnapshot os;
+    FvLatencyStatus lat_st = fv_perf_get_ring_summary(&lat);
+    fv_perf_sample_os(&os);
+
+    time_t now_wall = time(NULL);
+    char now_iso[40], last_iso[40];
+    format_utc_iso(now_wall, now_iso, sizeof(now_iso));
+    format_utc_iso(g_fv_perf.last_update_wall, last_iso, sizeof(last_iso));
+
+    size_t active_sessions = store ? store->active_count : 0U;
+    size_t session_cap = store ? store->capacity : (size_t)SESSION_MAX_COUNT;
+
+    const char *last_status_str = (g_fv_perf.completed_evals == 0U)
+        ? "READY"
+        : calc_status_name((CalcStatus)g_fv_perf.last_status);
+
+    sb_append(html, "<!DOCTYPE html>\n<html lang=\"ja\">\n<head>\n");
+    sb_append(html, "<meta charset=\"UTF-8\">\n");
+    sb_append(html, "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n");
+    if (refresh_sec >= 2 && refresh_sec <= 60) {
+        sb_printf(html, "<meta http-equiv=\"refresh\" content=\"%d\">\n", refresh_sec);
+    }
+    sb_append(html, "<title>Formal Verification Calculator v1.0.5 — Engine Diagnostics (/diag)</title>\n");
+    append_shared_css(html);
+    sb_append(html, "</head>\n<body>\n<div class=\"diag-shell\">\n");
+
+    sb_append(html, "<header class=\"diag-topbar\">\n<div>\n");
+    sb_append(html, "<h1 class=\"brand-title\">Engine &amp; OS Real-Time Diagnostics (/diag)</h1>\n");
+    sb_printf(html, "<p class=\"brand-sub\">Zero-JavaScript Read-Only Snapshot · v1.0.5 · Updated: <span class=\"mono\">%s</span></p>\n", now_iso);
+    sb_append(html, "</div>\n<nav class=\"diag-controls\" aria-label=\"更新間隔とナビゲーション\">\n");
+    sb_append(html, "<a href=\"/\" class=\"diag-pill\">← 電卓へ戻る</a>\n");
+    sb_printf(html, "<a href=\"/diag?refresh=0\" class=\"diag-pill%s\">Manual (Off)</a>\n", refresh_sec == 0 ? " active" : "");
+    sb_printf(html, "<a href=\"/diag?refresh=3\" class=\"diag-pill%s\">3s</a>\n", refresh_sec == 3 ? " active" : "");
+    sb_printf(html, "<a href=\"/diag?refresh=5\" class=\"diag-pill%s\">5s</a>\n", refresh_sec == 5 ? " active" : "");
+    sb_printf(html, "<a href=\"/diag?refresh=10\" class=\"diag-pill%s\">10s</a>\n", refresh_sec == 10 ? " active" : "");
+    sb_printf(html, "<a href=\"/diag?refresh=30\" class=\"diag-pill%s\">30s</a>\n", refresh_sec == 30 ? " active" : "");
+    sb_append(html, "</nav>\n</header>\n");
+
+    if (invalid_refresh) {
+        sb_append(html, "<div class=\"global-alert global-alert-info\" role=\"status\">");
+        sb_append(html, "無効な refresh パラメータが指定されたため、安全な既定値（3秒）へクランプしました（許可範囲: 0 または 2〜60 秒）。");
+        sb_append(html, "</div>\n");
+    }
+
+    sb_append(html, "<div class=\"diag-grid\">\n");
+
+    /* Card 1: Engine & Evaluation State */
+    sb_append(html, "<section class=\"diag-card\" aria-label=\"エンジン状態\">\n");
+    sb_printf(html, "<div class=\"diag-card-hdr\"><span>エンジン・V&amp;V状態</span><span class=\"status-badge status-%s\">%s</span></div>\n",
+              last_status_str, last_status_str);
+    sb_append(html, "<table class=\"diag-table\">\n");
+    sb_printf(html, "<tr><th>Engine State</th><td>%s</td></tr>\n", fv_perf_engine_state_name(g_fv_perf.state));
+    sb_printf(html, "<tr><th>V&amp;V State</th><td>%s</td></tr>\n", fv_perf_vnv_state_name(g_fv_perf.vnv_state));
+    sb_printf(html, "<tr><th>Current Operation</th><td>%s</td></tr>\n", fv_perf_op_kind_name(g_fv_perf.current_op));
+    if (g_fv_perf.eval_seq_id > 0U) {
+        sb_printf(html, "<tr><th>Last Eval ID</th><td>#eval-%" PRIu64 " (式本文はプライバシー保護のため非表示)</td></tr>\n",
+                  g_fv_perf.eval_seq_id);
+    } else {
+        sb_append(html, "<tr><th>Last Eval ID</th><td>NONE (式本文はプライバシー保護のため非表示)</td></tr>\n");
+    }
+    sb_printf(html, "<tr><th>Last Eval Time</th><td>%.3f ms (%" PRIu64 " ns)</td></tr>\n",
+              (double)g_fv_perf.last_elapsed_ns / 1e6, g_fv_perf.last_elapsed_ns);
+    sb_printf(html, "<tr><th>Total Eval Time</th><td>%.3f ms</td></tr>\n",
+              (double)g_fv_perf.ns_total / 1e6);
+    sb_printf(html, "<tr><th>Last AST (Nodes / Depth)</th><td>%d nodes / depth %d</td></tr>\n",
+              g_fv_perf.last_ast_nodes, g_fv_perf.last_ast_depth);
+    sb_printf(html, "<tr><th>Last Eval Update</th><td>%s</td></tr>\n", last_iso);
+    sb_printf(html, "<tr><th>Telemetry Enabled</th><td>%s</td></tr>\n", g_fv_perf.enabled ? "YES" : "NO");
+    sb_printf(html, "<tr><th>Auto Refresh</th><td>%s</td></tr>\n",
+              refresh_sec == 0 ? "OFF (Manual)" : (refresh_sec == 3 ? "3s (meta refresh)" : "Custom (meta refresh)"));
+    sb_append(html, "</table>\n</section>\n");
+
+    /* Card 2: OS CPU & Memory Monitor */
+    sb_append(html, "<section class=\"diag-card\" aria-label=\"CPUとメモリ監視\">\n");
+    sb_append(html, "<div class=\"diag-card-hdr\"><span>プロセス CPU / メモリ監視 (OS実測)</span><span class=\"mono\">/proc + getrusage</span></div>\n");
+    sb_append(html, "<table class=\"diag-table\">\n");
+    if (os.has_cpu_pct) {
+        sb_printf(html, "<tr><th>Process CPU %%</th><td>%.2f%% (window %.0f ms)</td></tr>\n",
+                  os.cpu_pct, os.sample_window_ms);
+    } else {
+        sb_append(html, "<tr><th>Process CPU %</th><td>UNAVAILABLE (delta window &lt; 50 ms)</td></tr>\n");
+    }
+    if (os.has_cpu_time) {
+        sb_printf(html, "<tr><th>CPU Time (User / Sys)</th><td>%.3f ms / %.3f ms (total %.3f ms)</td></tr>\n",
+                  os.cpu_user_ms, os.cpu_sys_ms, os.cpu_total_ms);
+    } else {
+        sb_append(html, "<tr><th>CPU Time (User / Sys)</th><td>UNAVAILABLE</td></tr>\n");
+    }
+    if (os.has_rss) {
+        sb_printf(html, "<tr><th>Current RSS (VmRSS)</th><td>%ld KB (%.2f MB)</td></tr>\n",
+                  os.rss_kb, (double)os.rss_kb / 1024.0);
+    } else {
+        sb_append(html, "<tr><th>Current RSS (VmRSS)</th><td>UNAVAILABLE</td></tr>\n");
+    }
+    if (os.has_peak_rss) {
+        sb_printf(html, "<tr><th>Peak RSS (VmHWM)</th><td>%ld KB (%.2f MB)</td></tr>\n",
+                  os.peak_rss_kb, (double)os.peak_rss_kb / 1024.0);
+    } else {
+        sb_append(html, "<tr><th>Peak RSS (VmHWM)</th><td>UNAVAILABLE</td></tr>\n");
+    }
+    if (os.has_vsize) {
+        sb_printf(html, "<tr><th>Virtual Memory (VmSize)</th><td>%ld KB (%.2f MB)</td></tr>\n",
+                  os.vsize_kb, (double)os.vsize_kb / 1024.0);
+    } else {
+        sb_append(html, "<tr><th>Virtual Memory (VmSize)</th><td>UNAVAILABLE</td></tr>\n");
+    }
+    if (os.has_threads) {
+        sb_printf(html, "<tr><th>Threads</th><td>%ld</td></tr>\n", os.threads);
+    } else {
+        sb_append(html, "<tr><th>Threads</th><td>UNAVAILABLE</td></tr>\n");
+    }
+    if (os.has_state) {
+        sb_append(html, "<tr><th>Process State</th><td>");
+        sb_append_html(html, os.proc_state);
+        sb_append(html, "</td></tr>\n");
+    } else {
+        sb_append(html, "<tr><th>Process State</th><td>UNAVAILABLE</td></tr>\n");
+    }
+    sb_printf(html, "<tr><th>Heap Alloc / Free (StrBuf)</th><td>%" PRIu64 " / %" PRIu64 " (OOM: %" PRIu64 ")</td></tr>\n",
+              g_fv_perf.alloc_count, g_fv_perf.free_count, g_fv_perf.oom_count);
+    sb_printf(html, "<tr><th>Tracked Live / Peak Bytes</th><td>%" PRIu64 " B / %" PRIu64 " B</td></tr>\n",
+              g_fv_perf.live_bytes, g_fv_perf.max_live_bytes);
+    sb_printf(html, "<tr><th>Active Sessions</th><td>%zu / %zu</td></tr>\n",
+              active_sessions, session_cap);
+    sb_append(html, "</table>\n</section>\n");
+
+    /* Card 3: Operation & Outcome Counters */
+    sb_append(html, "<section class=\"diag-card\" aria-label=\"演算カウンタ\">\n");
+    sb_append(html, "<div class=\"diag-card-hdr\"><span>演算・V&amp;V判定カウンタ</span><span class=\"mono\">Cumulative</span></div>\n");
+    sb_append(html, "<table class=\"diag-table\">\n");
+    sb_printf(html, "<tr><th>Completed Evals</th><td>%" PRIu64 "</td></tr>\n", g_fv_perf.completed_evals);
+    sb_printf(html, "<tr><th>PASS / DRIFT / FLOAT_ONLY</th><td>%" PRIu64 " / %" PRIu64 " / %" PRIu64 "</td></tr>\n",
+              g_fv_perf.pass_evals, g_fv_perf.drift_evals, g_fv_perf.float_only_evals);
+    sb_printf(html, "<tr><th>FAIL_CLOSED_BLOCKED</th><td>%" PRIu64 " (Interrupted/Budget: %" PRIu64 ")</td></tr>\n",
+              g_fv_perf.failed_evals, g_fv_perf.interrupted_evals);
+    sb_printf(html, "<tr><th>BigInt Ops</th><td>%" PRIu64 "</td></tr>\n", g_fv_perf.bigint_ops);
+    sb_printf(html, "<tr><th>BigRat Ops</th><td>%" PRIu64 "</td></tr>\n", g_fv_perf.bigrat_ops);
+    sb_printf(html, "<tr><th>GCD Ops</th><td>%" PRIu64 "</td></tr>\n", g_fv_perf.gcd_ops);
+    sb_printf(html, "<tr><th>Power Ops</th><td>%" PRIu64 "</td></tr>\n", g_fv_perf.pow_ops);
+    sb_printf(html, "<tr><th>Div / Cmp Ops</th><td>%" PRIu64 " / %" PRIu64 "</td></tr>\n",
+              g_fv_perf.div_ops, g_fv_perf.cmp_ops);
+    sb_printf(html, "<tr><th>SSR Renders / HTTP Reqs</th><td>%" PRIu64 " / %" PRIu64 "</td></tr>\n",
+              g_fv_perf.ssr_renders, g_fv_perf.http_requests);
+    sb_append(html, "</table>\n</section>\n");
+
+    /* Card 4: Rolling Latency & Phase Breakdown */
+    sb_append(html, "<section class=\"diag-card\" aria-label=\"レイテンシと処理内訳\">\n");
+    sb_printf(html, "<div class=\"diag-card-hdr\"><span>レイテンシ統計・フェーズ内訳</span><span class=\"mono\">Ring %zu/%u (seen %" PRIu64 ")</span></div>\n",
+              lat.count, (unsigned)FV_PERF_RING_CAP, g_fv_perf.ring_total_seen);
+    sb_append(html, "<table class=\"diag-table\">\n");
+    if (lat_st == FV_LATENCY_OK && lat.count > 0U) {
+        sb_printf(html, "<tr><th>Min / Median / Mean</th><td>%.2f / %.2f / %.2f us</td></tr>\n",
+                  lat.min_us, lat.median_us, lat.mean_us);
+        sb_printf(html, "<tr><th>P90 / P95 / P99 / Max</th><td>%.2f / %.2f / %.2f / %.2f us</td></tr>\n",
+                  lat.p90_us, lat.p95_us, lat.p99_us, lat.max_us);
+        sb_printf(html, "<tr><th>Effective Throughput</th><td>%.1f ops/sec (total %.3f ms)</td></tr>\n",
+                  lat.ops_per_sec, lat.total_ms);
+    } else {
+        sb_printf(html, "<tr><th>Latency Percentiles</th><td>UNAVAILABLE (%s)</td></tr>\n",
+                  fv_perf_latency_status_name(lat_st));
+    }
+    sb_printf(html, "<tr><th>AST Parse (Last / Cum)</th><td>%.3f ms / %.3f ms</td></tr>\n",
+              (double)g_fv_perf.last_ns_ast / 1e6, (double)g_fv_perf.ns_ast / 1e6);
+    sb_printf(html, "<tr><th>Exact BigRat (Last / Cum)</th><td>%.3f ms / %.3f ms</td></tr>\n",
+              (double)g_fv_perf.last_ns_bigrat / 1e6, (double)g_fv_perf.ns_bigrat / 1e6);
+    sb_printf(html, "<tr><th>GCD / Pow (Cum)</th><td>%.3f ms / %.3f ms</td></tr>\n",
+              (double)g_fv_perf.ns_gcd / 1e6, (double)g_fv_perf.ns_pow / 1e6);
+    sb_printf(html, "<tr><th>Float Conv (Cum)</th><td>%.3f ms</td></tr>\n",
+              (double)g_fv_perf.ns_conv / 1e6);
+    sb_printf(html, "<tr><th>V&amp;V Compare (Last / Cum)</th><td>%.3f ms / %.3f ms</td></tr>\n",
+              (double)g_fv_perf.last_ns_vnv / 1e6, (double)g_fv_perf.ns_vnv / 1e6);
+    sb_printf(html, "<tr><th>Format (Last / Cum)</th><td>%.3f ms / %.3f ms</td></tr>\n",
+              (double)g_fv_perf.last_ns_fmt / 1e6, (double)g_fv_perf.ns_fmt / 1e6);
+    sb_printf(html, "<tr><th>SSR / SSR-Fmt / HTTP (Last)</th><td>%.3f / %.3f / %.3f ms</td></tr>\n",
+              (double)g_fv_perf.last_ns_ssr / 1e6,
+              (double)g_fv_perf.last_ns_ssr_fmt / 1e6,
+              (double)g_fv_perf.last_ns_http / 1e6);
+    sb_append(html, "</table>\n</section>\n");
+
+    /* Card 5: Independent SSR & HTTP Per-Route Latency Distribution */
+    sb_append(html, "<section class=\"diag-card diag-card-wide\" aria-label=\"SSRとHTTPルート別レイテンシ分布\">\n");
+    sb_printf(html, "<div class=\"diag-card-hdr\"><span>SSR / HTTP ルート別レイテンシ分布 (us)</span><span class=\"mono\">Independent Rings (cap %u)</span></div>\n",
+              (unsigned)FV_PERF_RING_CAP);
+    sb_append(html, "<table class=\"diag-dist-table\">\n<thead><tr>"
+                    "<th>Target</th><th>Samples (Seen)</th><th>Min</th><th>Median</th><th>Mean</th>"
+                    "<th>P90</th><th>P95</th><th>P99</th><th>Max</th></tr></thead>\n<tbody>\n");
+    render_diag_ring_row(html, "GET /", &g_fv_perf.ring_http_route[FV_HTTP_ROUTE_ROOT]);
+    render_diag_ring_row(html, "GET /diag", &g_fv_perf.ring_http_route[FV_HTTP_ROUTE_DIAG]);
+    render_diag_ring_row(html, "POST /op", &g_fv_perf.ring_http_route[FV_HTTP_ROUTE_OP]);
+    render_diag_ring_row(html, "POST /convert", &g_fv_perf.ring_http_route[FV_HTTP_ROUTE_CONVERT]);
+    render_diag_ring_row(html, "SSR Render", &g_fv_perf.ring_ssr);
+    render_diag_ring_row(html, "SSR Format", &g_fv_perf.ring_ssr_fmt);
+    render_diag_ring_row(html, "HTTP Total", &g_fv_perf.ring_http_total);
+    sb_append(html, "</tbody>\n</table>\n</section>\n");
+
+    sb_append(html, "</div>\n");
+
+    sb_append(html, "<div class=\"diag-note\">\n");
+    sb_append(html, "<strong>Zero-JavaScript 監視設計に関する注記:</strong> "
+                    "本画面は JavaScript（EventSource / WebSocket / fetch）を一切使用せず、HTML5 の "
+                    "<code>&lt;meta http-equiv=\"refresh\"&gt;</code> による定期ポーリングとサーバー側読み取り専用スナップショットのみでリアルタイム監視を実現しています。"
+                    "<code>GET /diag</code> の再読込は計算エンジンを再実行せず、監査ログにも影響しません。"
+                    "また、他セッションの数式漏洩を防ぐため、直近計算は不透明な連番ID（<code>#eval-N</code>）のみを表示し、生の数式文字列は出力しません。\n");
+    sb_append(html, "</div>\n");
+
+    sb_append(html, "<footer class=\"site-footer\">© 2026 neko / MIT License / v1.0.5 / Zero-JS SSR Diagnostics</footer>\n");
+    sb_append(html, "</div>\n</body>\n</html>\n");
 }

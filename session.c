@@ -521,7 +521,7 @@ static void compact_eval_from_result(CompactEval *ce, const CalcResult *res) {
     ce->root_idx = res->root_idx;
     ce->has_ast = res->has_ast;
     if (res->node_count > 0 && res->node_count <= CALC_MAX_NODES) {
-        ce->nodes = (AstNode *)malloc((size_t)res->node_count * sizeof(AstNode));
+        ce->nodes = (AstNode *)FV_MALLOC((size_t)res->node_count * sizeof(AstNode));
         if (ce->nodes) {
             memcpy(ce->nodes, res->nodes, (size_t)res->node_count * sizeof(AstNode));
         } else {
@@ -537,6 +537,11 @@ static void compact_eval_from_result(CompactEval *ce, const CalcResult *res) {
     ce->exact_dec_text = xstrdup_local(res->exact_dec.text);
     ce->exact_dec_terminating = res->exact_dec.terminating;
     ce->exact_dec_truncated = res->exact_dec.truncated;
+
+    ce->ans_bound_has = res->ans_bound_has;
+    ce->ans_bound_is_exact = res->ans_bound_is_exact;
+    ce->ans_bound_rat = res->ans_bound_rat;
+    ce->ans_bound_float = res->ans_bound_float;
 
     ce->has_float = res->has_float;
     ce->float_val = res->float_val;
@@ -583,6 +588,11 @@ void session_fill_calc_result(const CalcSession *s, CalcResult *out) {
     if (ce->exact_dec_text) snprintf(out->exact_dec.text, sizeof(out->exact_dec.text), "%s", ce->exact_dec_text);
     out->exact_dec.terminating = ce->exact_dec_terminating;
     out->exact_dec.truncated = ce->exact_dec_truncated;
+
+    out->ans_bound_has = ce->ans_bound_has;
+    out->ans_bound_is_exact = ce->ans_bound_is_exact;
+    out->ans_bound_rat = ce->ans_bound_rat;
+    out->ans_bound_float = ce->ans_bound_float;
 
     out->has_float = ce->has_float;
     out->float_val = ce->float_val;
@@ -1429,8 +1439,13 @@ int audit_append(AuditLog *log, const CalcResult *res) {
         snprintf(e.prev_hash, sizeof(e.prev_hash), "%s", log->entries[log->count - 1U].hash);
     }
 
-    if (!compute_entry_hash(&e, e.hash)) {
+    int h_oom = 0, h_crypto = 0;
+    if (!compute_entry_hash_ex(&e, e.hash, &h_oom, &h_crypto)) {
         free(e.exact_result);
+        if (h_oom && !h_crypto) {
+            log->persist_state = AUDIT_BLOCKED;
+            return 0;
+        }
         log->crypto_error = 1;
         log->file_write_blocked = 1;
         log->persist_to_file = 0;
@@ -1440,8 +1455,13 @@ int audit_append(AuditLog *log, const CalcResult *res) {
     }
     if (log->hmac_key && log->hmac_key_len > 0U) {
         e.has_hmac = 1;
-        if (!compute_entry_hmac(log, &e, e.hmac)) {
+        int hm_oom = 0, hm_crypto = 0;
+        if (!compute_entry_hmac_ex(log, &e, e.hmac, &hm_oom, &hm_crypto)) {
             free(e.exact_result);
+            if (hm_oom && !hm_crypto) {
+                log->persist_state = AUDIT_BLOCKED;
+                return 0;
+            }
             log->crypto_error = 1;
             log->file_write_blocked = 1;
             log->persist_to_file = 0;
@@ -1704,11 +1724,15 @@ int audit_verify(AuditLog *log) {
         if (st == VERIFY_RESOURCE_ERROR && !any_tamper && !crypto_failed && !missing_key) {
             append_status_token(log->status_codes, sizeof(log->status_codes), "VERIFY_NOT_EXECUTED");
         }
+        int added_blocked = 0;
         if (crypto_failed || resource_failed || log->file_write_blocked) {
             append_status_token(log->status_codes, sizeof(log->status_codes), "AUDIT_BLOCKED");
+            added_blocked = 1;
         }
         append_status_token(log->status_codes, sizeof(log->status_codes), "ROLLBACK_NOT_DETECTED");
-        append_status_token(log->status_codes, sizeof(log->status_codes), pstate_str);
+        if (!added_blocked || strcmp(pstate_str, "AUDIT_BLOCKED") != 0) {
+            append_status_token(log->status_codes, sizeof(log->status_codes), pstate_str);
+        }
 
         const char *diag_note = (!log->broken_seqs && details.err)
             ? "診断配列 broken_seqs および詳細文字列 StrBuf のメモリ確保に失敗"
@@ -2312,7 +2336,7 @@ int session_store_init_ex(SessionStore *store, const char *audit_dir_opt, const 
     store->audit_lock_fd = -1;
     store->key_state = AUDIT_KEY_NONE;
     store->capacity = SESSION_MAX_COUNT;
-    store->slots = (CalcSession **)calloc(store->capacity, sizeof(CalcSession *));
+    store->slots = (CalcSession **)FV_CALLOC(store->capacity, sizeof(CalcSession *));
     if (!store->slots) return 0;
 
     store->sha_self_ok = fv_verify_sha256_nist_vectors(&store->sha_empty_ok, &store->sha_abc_ok);
@@ -2404,7 +2428,7 @@ static CalcSession *alloc_slot_for_session(SessionStore *store) {
         }
     }
 
-    CalcSession *ns = (CalcSession *)calloc(1U, sizeof(CalcSession));
+    CalcSession *ns = (CalcSession *)FV_CALLOC(1U, sizeof(CalcSession));
     if (!ns) return NULL;
 
     if (!found_free && store->slots[target_idx]) {
@@ -2416,6 +2440,19 @@ static CalcSession *alloc_slot_for_session(SessionStore *store) {
     store->slots[target_idx] = ns;
     store->active_count++;
     return ns;
+}
+
+static void release_session_slot(SessionStore *store, CalcSession *s) {
+    if (!store || !s) return;
+    for (size_t i = 0; i < store->capacity; i++) {
+        if (store->slots[i] == s) {
+            session_destroy(s);
+            store->slots[i] = NULL;
+            if (store->active_count > 0U) store->active_count--;
+            return;
+        }
+    }
+    session_destroy(s);
 }
 
 CalcSession *session_lookup_or_create(SessionStore *store, const char *sid_opt, time_t now,
@@ -2472,7 +2509,7 @@ CalcSession *session_lookup_or_create(SessionStore *store, const char *sid_opt, 
                         }
                         if (seed_expr[0]) {
                             snprintf(restored->input_expr, sizeof(restored->input_expr), "%.511s", seed_expr);
-                            CalcResult *res = (CalcResult *)calloc(1U, sizeof(CalcResult));
+                            CalcResult *res = (CalcResult *)FV_CALLOC(1U, sizeof(CalcResult));
                             if (res) {
                                 CalcEvalOpts opts;
                                 session_fill_eval_opts(restored, &opts);
@@ -2517,7 +2554,8 @@ CalcSession *session_lookup_or_create(SessionStore *store, const char *sid_opt, 
     if (!ns) return NULL;
 
     if (!session_init_defaults(store, ns, new_sid, now)) {
-        /* Fail-closed even if crypto fails during session init */
+        /* Fail-closed and release slot even if crypto fails during session init */
+        release_session_slot(store, ns);
         return NULL;
     }
     if (out_created) *out_created = 1;
@@ -2601,10 +2639,20 @@ void session_memory_op(CalcSession *s, const char *op) {
     }
     if (strcmp(op, "MR") == 0) {
         const char *ins = s->has_mem ? s->mem_disp : "0";
+        int wrap = (strchr(ins, '/') != NULL || ins[0] == '-');
         size_t cur = strlen(s->input_expr);
         size_t ilen = strlen(ins);
-        if (cur + ilen < sizeof(s->input_expr)) {
-            memcpy(s->input_expr + cur, ins, ilen + 1U);
+        size_t need = ilen + (wrap ? 2U : 0U);
+        if (cur + need < sizeof(s->input_expr)) {
+            if (wrap) {
+                s->input_expr[cur++] = '(';
+                memcpy(s->input_expr + cur, ins, ilen);
+                cur += ilen;
+                s->input_expr[cur++] = ')';
+                s->input_expr[cur] = '\0';
+            } else {
+                memcpy(s->input_expr + cur, ins, ilen + 1U);
+            }
         }
         return;
     }

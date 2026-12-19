@@ -114,6 +114,11 @@ typedef struct {
     char exact_frac[7000];
     RatDecimalInfo exact_dec;
 
+    int ans_bound_has;
+    int ans_bound_is_exact;
+    BigRat ans_bound_rat;
+    double ans_bound_float;
+
     int has_float;
     double float_val;
     long double ldbl_val;
@@ -144,6 +149,7 @@ void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *ou
 
 void calc_generate_smt(const CalcResult *res, StrBuf *sb);
 void calc_generate_tla(const CalcResult *res, StrBuf *sb);
+void calc_generate_tla_cfg(const CalcResult *res, StrBuf *sb);
 void calc_generate_c11(const CalcResult *res, StrBuf *sb);
 void calc_generate_asm(const CalcResult *res, StrBuf *sb);
 

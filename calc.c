@@ -6,6 +6,7 @@
  * 既知の制限は今後のアップデートで修正・改善する予定ですが、確約ではありません。
  */
 #include "calc.h"
+#include "perf.h"
 #include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -55,13 +56,18 @@ void sb_init(StrBuf *sb) {
     if (!sb->data) {
         sb->cap = 0U;
         sb->err = 1;
+        fv_perf_record_oom();
     } else {
         sb->data[0] = '\0';
+        fv_perf_record_alloc(sb->cap);
     }
 }
 
 void sb_free(StrBuf *sb) {
     if (!sb) return;
+    if (sb->data) {
+        fv_perf_record_free(sb->cap);
+    }
     free(sb->data);
     sb->data = NULL;
     sb->len = 0U;
@@ -93,11 +99,15 @@ static void sb_reserve(StrBuf *sb, size_t extra) {
             new_cap *= 2U;
         }
     }
+    size_t old_cap = sb->cap;
     char *p = (char *)FV_SB_REALLOC(sb->data, new_cap);
     if (!p) {
         sb->err = 1;
+        fv_perf_record_oom();
         return;
     }
+    if (old_cap > 0U) fv_perf_record_free(old_cap);
+    fv_perf_record_alloc(new_cap);
     sb->data = p;
     sb->cap = new_cap;
 }
@@ -616,7 +626,15 @@ static int parse_mul_div_mod(ParserCtx *ctx) {
 static int parse_unary(ParserCtx *ctx) {
     if (peek_tok(ctx)->type == TOK_OP &&
         (peek_tok(ctx)->value[0] == '-' || peek_tok(ctx)->value[0] == '+')) {
-        const Token *op = consume_tok(ctx);
+        const Token *op = peek_tok(ctx);
+        if (op->value[0] == '+' && ctx->cursor > 0 &&
+            prev_tok(ctx)->type == TOK_OP && prev_tok(ctx)->value[0] == '+') {
+            ctx->failed = 1;
+            set_fail(ctx->res, op->pos, op->len,
+                     "連続した '+' 演算子は曖昧なため遮断しました（明示的に 2 + (+3) のように括弧を付けてください）");
+            return -1;
+        }
+        consume_tok(ctx);
         int arg = parse_unary(ctx);
         if (ctx->failed || arg < 0) return -1;
         return alloc_node(ctx, NODE_UNARY, op->value[0], NULL, arg, -1, op->pos);
@@ -1071,11 +1089,13 @@ static double eval_float_node(const CalcResult *res, int idx, const CalcEvalOpts
  * System B Evaluator: BigRat Exact Rational + FLOAT_ONLY propagation
  * ========================================================================= */
 static void record_node_rat_label(AstNode *n, const BigRat *r) {
+    size_t nb = bn_bit_length(&r->num);
+    size_t db = bn_bit_length(&r->den);
     char buf[96];
-    if (rat_to_frac_str(r, buf, sizeof(buf)) == BN_OK) {
+    if (nb <= 320U && db <= 320U && rat_to_frac_str(r, buf, sizeof(buf)) == BN_OK) {
         memcpy(n->rat_label, buf, sizeof(buf));
     } else {
-        snprintf(n->rat_label, sizeof(n->rat_label), "(huge rational)");
+        snprintf(n->rat_label, sizeof(n->rat_label), "(huge rational: %zu/%zu bits)", nb, db);
     }
     n->has_rat = 1;
 }
@@ -1083,11 +1103,11 @@ static void record_node_rat_label(AstNode *n, const BigRat *r) {
 static void mark_bn_failure(CalcResult *res, int pos, int len, BnStatus st, const char *ctx_msg) {
     if (res->status == CALC_FAIL_CLOSED_BLOCKED && res->block_reason[0]) return;
     if (st == BN_ERR_BUDGET) {
-        set_fail(res, pos, len, "計算量上限（Bignum 作業量予算を超過しました）");
+        set_fail(res, pos, len, "計算量上限 [BN_ERR_BUDGET]（Bignum 作業量予算を超過しました）");
     } else if (st == BN_ERR_DIV_ZERO) {
         set_fail(res, pos, len, "%s", ctx_msg ? ctx_msg : "ゼロ除算が発生しました");
     } else if (st == BN_ERR_OVERFLOW) {
-        set_fail(res, pos, len, "有理数サイズが安全上限 (%d bit) を超過しました", BN_MAX_BITS);
+        set_fail(res, pos, len, "有理数サイズ上限 [ARITHMETIC_LIMIT_REACHED]（安全上限 %d bit を超過しました）", BN_MAX_BITS);
     } else {
         set_fail(res, pos, len, "%s", ctx_msg ? ctx_msg : "無効な演算パラメータです");
     }
@@ -1391,9 +1411,17 @@ static void build_ast_tree_str(CalcResult *res) {
     if (!sb.err && sb.data) {
         size_t copy_len = sb.len;
         if (copy_len > 0 && sb.data[copy_len - 1] == '\n') copy_len--;
-        if (copy_len >= sizeof(res->ast_tree)) copy_len = sizeof(res->ast_tree) - 1;
-        memcpy(res->ast_tree, sb.data, copy_len);
-        res->ast_tree[copy_len] = '\0';
+        if (copy_len >= sizeof(res->ast_tree)) {
+            static const char trunc_mark[] = "\n... [AST_DISPLAY_TRUNCATED]";
+            size_t mark_len = sizeof(trunc_mark) - 1U;
+            size_t head_len = sizeof(res->ast_tree) - 1U - mark_len;
+            memcpy(res->ast_tree, sb.data, head_len);
+            memcpy(res->ast_tree + head_len, trunc_mark, mark_len);
+            res->ast_tree[head_len + mark_len] = '\0';
+        } else {
+            memcpy(res->ast_tree, sb.data, copy_len);
+            res->ast_tree[copy_len] = '\0';
+        }
     }
     sb_free(&sb);
 }
@@ -1407,7 +1435,31 @@ void calc_evaluate(const char *expr, CalcResult *out) {
     calc_evaluate_ex(expr, &opts, out);
 }
 
-void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *out) {
+static int calc_ast_depth_rec(const CalcResult *res, int idx, int guard) {
+    if (!res || !res->has_ast || idx < 0 || idx >= res->node_count || guard > CALC_MAX_NODES) return 0;
+    const AstNode *n = &res->nodes[idx];
+    int best = 0;
+    if (n->left >= 0) {
+        int d = calc_ast_depth_rec(res, n->left, guard + 1);
+        if (d > best) best = d;
+    }
+    if (n->right >= 0) {
+        int d = calc_ast_depth_rec(res, n->right, guard + 1);
+        if (d > best) best = d;
+    }
+    for (int i = 0; i < n->arg_count && i < CALC_MAX_CALL_ARGS; i++) {
+        if (n->args[i] >= 0) {
+            int d = calc_ast_depth_rec(res, n->args[i], guard + 1);
+            if (d > best) best = d;
+        }
+    }
+    return 1 + best;
+}
+
+static void calc_evaluate_ex_core(const char *expr, const CalcEvalOpts *opts, CalcResult *out,
+                                  uint64_t *out_ast_ns, uint64_t *out_rat_ns,
+                                  uint64_t *out_vnv_ns, uint64_t *out_fmt_ns) {
+    int perf_on = g_fv_perf.enabled;
     CalcEvalOpts def_opts;
     if (!opts) {
         calc_default_opts(&def_opts);
@@ -1421,6 +1473,11 @@ void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *ou
     out->angle_mode = opts->angle_mode;
     out->disp_fmt = opts->disp_fmt;
     out->disp_prec = opts->disp_prec > 0 ? opts->disp_prec : 17;
+    out->ans_bound_has = opts->has_ans ? 1 : 0;
+    out->ans_bound_is_exact = (opts->has_ans && opts->ans_is_exact) ? 1 : 0;
+    if (out->ans_bound_is_exact) out->ans_bound_rat = opts->ans_rat;
+    else rat_zero(&out->ans_bound_rat);
+    out->ans_bound_float = opts->has_ans ? opts->ans_float : 0.0;
     out->status = CALC_FAIL_CLOSED_BLOCKED;
     snprintf(out->diff_str, sizeof(out->diff_str), "-");
     snprintf(out->float_str, sizeof(out->float_str), "N/A");
@@ -1437,16 +1494,19 @@ void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *ou
         return;
     }
 
+    uint64_t t_ast0 = perf_on ? fv_perf_now_ns() : 0ULL;
     ParserCtx ctx;
     memset(&ctx, 0, sizeof(ctx));
     ctx.res = out;
 
     if (!tokenize_expr(expr, &ctx)) {
+        if (perf_on) *out_ast_ns = fv_perf_now_ns() - t_ast0;
         return;
     }
 
     int root = parse_add_sub(&ctx);
     if (ctx.failed || root < 0) {
+        if (perf_on) *out_ast_ns = fv_perf_now_ns() - t_ast0;
         return;
     }
     if (peek_tok(&ctx)->type != TOK_EOF) {
@@ -1454,18 +1514,23 @@ void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *ou
         set_fail(out, extra->pos, extra->len,
                  "余分なトークン '%s' があります（未対応の開き括弧または演算子不足）",
                  extra->value);
+        if (perf_on) *out_ast_ns = fv_perf_now_ns() - t_ast0;
         return;
     }
 
     out->root_idx = root;
     out->has_ast = 1;
+    if (perf_on) *out_ast_ns = fv_perf_now_ns() - t_ast0;
 
     /* System A: IEEE 754 double + Reference long double */
+    uint64_t t_sysa0 = perf_on ? fv_perf_now_ns() : 0ULL;
     FloatErr fe;
     memset(&fe, 0, sizeof(fe));
     long double ldv = 0.0L;
     double dv = eval_float_node(out, root, opts, &ldv, &fe);
+    if (perf_on) *out_vnv_ns += fv_perf_now_ns() - t_sysa0;
 
+    uint64_t t_rat0 = perf_on ? fv_perf_now_ns() : 0ULL;
     bn_budget_reset(BN_DEFAULT_WORK_BUDGET);
     BigRat exact;
     int is_float_only = 0;
@@ -1473,9 +1538,11 @@ void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *ou
     int rat_ok = eval_rat_node(out, root, opts, &exact, &is_float_only, &used_measured, 1);
     out->work_used = bn_budget_used();
     out->used_measured_const = used_measured;
+    if (perf_on) *out_rat_ns = fv_perf_now_ns() - t_rat0;
 
     if (!rat_ok) {
         /* Exact evaluation already set block_reason */
+        uint64_t t_f0 = perf_on ? fv_perf_now_ns() : 0ULL;
         if (!fe.failed) {
             out->float_val = dv;
             out->ldbl_val = ldv;
@@ -1485,15 +1552,19 @@ void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *ou
             calc_format_ldouble(ldv, out->ldbl_str, sizeof(out->ldbl_str));
         }
         build_ast_tree_str(out);
+        if (perf_on) *out_fmt_ns += fv_perf_now_ns() - t_f0;
         return;
     }
 
     if (fe.failed) {
+        uint64_t t_f0 = perf_on ? fv_perf_now_ns() : 0ULL;
         set_fail(out, fe.pos, fe.len, "%s", fe.reason);
         build_ast_tree_str(out);
+        if (perf_on) *out_fmt_ns += fv_perf_now_ns() - t_f0;
         return;
     }
 
+    uint64_t t_fmt0 = perf_on ? fv_perf_now_ns() : 0ULL;
     out->has_float = 1;
     out->float_val = dv;
     out->ldbl_val = ldv;
@@ -1510,6 +1581,7 @@ void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *ou
             snprintf(out->float_str, sizeof(out->float_str), "N/A");
             snprintf(out->float_disp_str, sizeof(out->float_disp_str), "BLOCKED");
             build_ast_tree_str(out);
+            if (perf_on) *out_fmt_ns += fv_perf_now_ns() - t_fmt0;
             return;
         }
         out->has_exact = 0;
@@ -1522,20 +1594,35 @@ void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *ou
         snprintf(out->diff_note, sizeof(out->diff_note),
                  "|double - long double| の参考値です（数学的厳密証明ではありません）");
         build_ast_tree_str(out);
+        if (perf_on) *out_fmt_ns += fv_perf_now_ns() - t_fmt0;
         return;
     }
 
-    /* Exact Rational System B succeeded */
+    /* Exact Rational System B succeeded; isolate post-eval display & V&V budget */
     out->has_exact = 1;
     out->exact_rat = exact;
+    bn_budget_reset(BN_DEFAULT_WORK_BUDGET);
+    uint64_t t_c0 = perf_on ? fv_perf_now_ns() : 0ULL;
     if (rat_to_frac_str(&exact, out->exact_frac, sizeof(out->exact_frac)) != BN_OK) {
-        snprintf(out->exact_frac, sizeof(out->exact_frac), "(fraction too large)");
+        snprintf(out->exact_frac, sizeof(out->exact_frac),
+                 "RESULT_DISPLAY_TRUNCATED (exact BigRat valid: num=%zu bits, den=%zu bits)",
+                 bn_bit_length(&exact.num), bn_bit_length(&exact.den));
     }
+    bn_budget_reset(BN_DEFAULT_WORK_BUDGET);
     if (rat_to_decimal_info(&exact, BRAT_DEC_PLACES, &out->exact_dec) != BN_OK) {
-        snprintf(out->exact_dec.text, sizeof(out->exact_dec.text), "(decimal error)");
+        snprintf(out->exact_dec.text, sizeof(out->exact_dec.text), "RESULT_DISPLAY_TRUNCATED (decimal formatting limit)");
         out->exact_dec.truncated = 1;
     }
+    if (perf_on) g_fv_perf.ns_conv += fv_perf_now_ns() - t_c0;
+    bn_budget_reset(BN_DEFAULT_WORK_BUDGET);
     build_ast_tree_str(out);
+    if (perf_on) *out_fmt_ns += fv_perf_now_ns() - t_fmt0;
+
+    if (perf_on) {
+        g_fv_perf.state = FV_ENG_VNV;
+        g_fv_perf.vnv_state = FV_VNV_RUNNING;
+    }
+    uint64_t t_vnv0 = perf_on ? fv_perf_now_ns() : 0ULL;
 
     if (!isfinite(out->float_val)) {
         out->status = CALC_PRECISION_DRIFT;
@@ -1548,6 +1635,7 @@ void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *ou
                      "IEEE 754 float64 の表現範囲（~1.8e308）を超過して %s になりました（厳密有理数は有効）",
                      out->float_str);
         }
+        if (perf_on) *out_vnv_ns += fv_perf_now_ns() - t_vnv0;
         return;
     }
 
@@ -1572,33 +1660,134 @@ void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *ou
             calc_format_float64(ieee_diff, out->diff_str, sizeof(out->diff_str));
             if (f_st == BN_OK && finite_f) {
                 BigRat true_diff;
-                if (rat_sub(&true_diff, &rat_from_float, &exact) == BN_OK) {
-                    true_diff.num.sign = true_diff.num.sign == 0 ? 0 : 1;
-                    double td = rat_to_double(&true_diff);
-                    char td_str[64];
-                    calc_format_float64(td, td_str, sizeof(td_str));
-                    snprintf(out->diff_note, sizeof(out->diff_note),
-                             "IEEE 754 浮動小数点丸め誤差を検出（厳密実数差 |A-B| ≈ %s）", td_str);
+                BnStatus td_st = BN_OK;
+                if (bn_is_zero(&rat_from_float.num)) {
+                    true_diff = exact;
+                    if (!bn_is_zero(&true_diff.num)) true_diff.num.sign = 1;
+                } else {
+                    BigInt t1, t2, d_num, d_den;
+                    td_st = bn_mul(&t1, &rat_from_float.num, &exact.den);
+                    if (td_st == BN_OK) td_st = bn_mul(&t2, &exact.num, &rat_from_float.den);
+                    if (td_st == BN_OK) td_st = bn_sub(&d_num, &t1, &t2);
+                    if (td_st == BN_OK) td_st = bn_mul(&d_den, &rat_from_float.den, &exact.den);
+                    if (td_st == BN_OK) {
+                        if (!bn_is_zero(&d_num)) d_num.sign = 1;
+                        true_diff.num = d_num;
+                        true_diff.den = d_den;
+                    }
                 }
+                if (td_st == BN_OK) {
+                    double td = rat_to_double(&true_diff);
+                    if (!bn_is_zero(&true_diff.num) && td == 0.0) {
+                        snprintf(out->diff_note, sizeof(out->diff_note),
+                                 "IEEE 754 浮動小数点丸め誤差を検出（厳密実数差 |A-B| < 2^-1074）");
+                    } else {
+                        char td_str[64];
+                        calc_format_float64(td, td_str, sizeof(td_str));
+                        snprintf(out->diff_note, sizeof(out->diff_note),
+                                 "IEEE 754 浮動小数点丸め誤差を検出（厳密実数差 |A-B| ≈ %s）", td_str);
+                    }
+                } else {
+                    snprintf(out->diff_note, sizeof(out->diff_note),
+                             "IEEE 754 浮動小数点丸め誤差を検出（厳密差の分数表現は上限超過）");
+                }
+            } else {
+                snprintf(out->diff_note, sizeof(out->diff_note),
+                         "IEEE 754 浮動小数点丸め誤差を検出しました");
             }
         } else if (f_st == BN_OK && finite_f) {
             BigRat q_diff;
-            if (rat_sub(&q_diff, &rat_from_float, &exact) == BN_OK) {
-                q_diff.num.sign = q_diff.num.sign == 0 ? 0 : 1;
-                double qd = rat_to_double(&q_diff);
-                calc_format_float64(qd, out->diff_str, sizeof(out->diff_str));
-                char q_frac[128];
-                if (rat_to_frac_str(&q_diff, q_frac, sizeof(q_frac)) == BN_OK) {
-                    snprintf(out->diff_note, sizeof(out->diff_note),
-                             "IEEE 754 は最寄りの2進浮動小数点へ丸められています（真の差分数: %s）", q_frac);
-                } else {
-                    snprintf(out->diff_note, sizeof(out->diff_note),
-                             "IEEE 754 浮動小数点への変換に伴う丸め誤差を検出しました");
+            int q_reduced = 0;
+            BnStatus q_st = BN_OK;
+            if (bn_is_zero(&rat_from_float.num)) {
+                q_diff = exact;
+                if (!bn_is_zero(&q_diff.num)) q_diff.num.sign = 1;
+                q_reduced = 1;
+            } else if (bn_bit_length(&rat_from_float.num) <= 256U &&
+                       bn_bit_length(&rat_from_float.den) <= 256U &&
+                       bn_bit_length(&exact.num) <= 256U &&
+                       bn_bit_length(&exact.den) <= 256U) {
+                q_st = rat_sub(&q_diff, &rat_from_float, &exact);
+                if (q_st == BN_OK) {
+                    if (!bn_is_zero(&q_diff.num)) q_diff.num.sign = 1;
+                    q_reduced = 1;
                 }
+            } else {
+                BigInt t1, t2, d_num, d_den;
+                q_st = bn_mul(&t1, &rat_from_float.num, &exact.den);
+                if (q_st == BN_OK) q_st = bn_mul(&t2, &exact.num, &rat_from_float.den);
+                if (q_st == BN_OK) q_st = bn_sub(&d_num, &t1, &t2);
+                if (q_st == BN_OK) q_st = bn_mul(&d_den, &rat_from_float.den, &exact.den);
+                if (q_st == BN_OK) {
+                    if (!bn_is_zero(&d_num)) d_num.sign = 1;
+                    q_diff.num = d_num;
+                    q_diff.den = d_den;
+                    q_reduced = 0;
+                }
+            }
+            if (q_st == BN_OK) {
+                double qd = rat_to_double(&q_diff);
+                char q_frac[128];
+                int has_frac = (q_reduced && rat_to_frac_str(&q_diff, q_frac, sizeof(q_frac)) == BN_OK);
+                if (!bn_is_zero(&q_diff.num) && qd == 0.0) {
+                    snprintf(out->diff_str, sizeof(out->diff_str), "< 2^-1074 (float64 underflow)");
+                    if (out->float_val == 0.0) {
+                        if (has_frac) {
+                            snprintf(out->diff_note, sizeof(out->diff_note),
+                                     "IEEE 754 float64 が 0 へアンダーフローしました（真の差分数: %s）", q_frac);
+                        } else {
+                            snprintf(out->diff_note, sizeof(out->diff_note),
+                                     "IEEE 754 float64 が 0 へアンダーフローしました（厳密有理数は非ゼロ）");
+                        }
+                    } else if (has_frac) {
+                        snprintf(out->diff_note, sizeof(out->diff_note),
+                                 "IEEE 754 float64 の丸め誤差が最小表現単位未満です（真の差分数: %s）", q_frac);
+                    } else {
+                        snprintf(out->diff_note, sizeof(out->diff_note),
+                                 "IEEE 754 float64 との微小丸め誤差（< 2^-1074）を検出しました");
+                    }
+                } else {
+                    calc_format_float64(qd, out->diff_str, sizeof(out->diff_str));
+                    if (has_frac) {
+                        snprintf(out->diff_note, sizeof(out->diff_note),
+                                 "IEEE 754 は最寄りの2進浮動小数点へ丸められています（真の差分数: %s）", q_frac);
+                    } else {
+                        snprintf(out->diff_note, sizeof(out->diff_note),
+                                 "IEEE 754 浮動小数点への変換に伴う丸め誤差を検出しました");
+                    }
+                }
+            } else {
+                snprintf(out->diff_str, sizeof(out->diff_str), "> 0 (exact diff > limit)");
+                snprintf(out->diff_note, sizeof(out->diff_note),
+                         "IEEE 754 float64 と厳密有理数が乖離しています（厳密差の分数表現は上限超過）");
             }
         } else {
             snprintf(out->diff_str, sizeof(out->diff_str), "> 0 (rational bits > limit)");
             snprintf(out->diff_note, sizeof(out->diff_note), "IEEE 754 float64 の表現精度と乖離しています");
         }
+    }
+    if (perf_on) *out_vnv_ns += fv_perf_now_ns() - t_vnv0;
+}
+
+void calc_evaluate_ex(const char *expr, const CalcEvalOpts *opts, CalcResult *out) {
+    int perf_on = g_fv_perf.enabled;
+    uint64_t t0 = 0ULL;
+    uint64_t ast_ns = 0ULL, rat_ns = 0ULL, vnv_ns = 0ULL, fmt_ns = 0ULL;
+    if (perf_on) {
+        t0 = fv_perf_now_ns();
+        g_fv_perf.state = FV_ENG_EVALUATING;
+        g_fv_perf.vnv_state = FV_VNV_IDLE;
+        g_fv_perf.current_op = FV_OP_EVAL;
+        g_fv_perf.eval_start_mono_ns = t0;
+    }
+    calc_evaluate_ex_core(expr, opts, out, &ast_ns, &rat_ns, &vnv_ns, &fmt_ns);
+    if (perf_on) {
+        uint64_t elapsed = fv_perf_now_ns() - t0;
+        int depth = out->has_ast ? calc_ast_depth_rec(out, out->root_idx, 0) : 0;
+        fv_perf_record_eval_sample(elapsed, out->node_count, depth, (int)out->status,
+                                   ast_ns, rat_ns, vnv_ns, fmt_ns);
+        g_fv_perf.vnv_state = FV_VNV_DONE;
+        g_fv_perf.state = FV_ENG_IDLE;
+        g_fv_perf.current_op = FV_OP_NONE;
     }
 }

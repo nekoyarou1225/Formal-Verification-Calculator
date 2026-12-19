@@ -51,4 +51,8 @@ void keys_render_ssr_page(const CalcSession *sess, const SessionStore *store,
                           const char *active_tab, const char *notice_msg,
                           StrBuf *html);
 
+/* Renders read-only Zero-JS /diag real-time engine & OS diagnostic page */
+void keys_render_diag_page(const SessionStore *store, int refresh_sec,
+                           int invalid_refresh, StrBuf *html);
+
 #endif /* KEYS_H */

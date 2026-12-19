@@ -187,17 +187,21 @@ int units_convert(const char *cat_id, const char *val_str, const char *from_code
     char expr_buf[256];
     if (uf->is_temp_unit) {
         /* Enforce physical absolute temperature domain: T >= 0 K */
+        bn_budget_reset(BN_DEFAULT_WORK_BUDGET);
         BigRat val_r, min_r;
         const char *abs_zero_str = "0";
         if (strcmp(uf->code, "C") == 0) abs_zero_str = "-273.15";
         else if (strcmp(uf->code, "F") == 0) abs_zero_str = "-459.67";
-        if (rat_from_sci_literal(&val_r, clean_val, strlen(clean_val)) == BN_OK &&
-            rat_from_sci_literal(&min_r, abs_zero_str, strlen(abs_zero_str)) == BN_OK) {
-            if (rat_cmp(&val_r, &min_r) < 0) {
-                init_blocked_unit(out, clean_val,
-                                  "絶対温度が絶対零度 (0 K / -273.15 °C / -459.67 °F) 未満のため物理的に無効です");
-                return 0;
-            }
+        if (rat_from_sci_literal(&val_r, clean_val, strlen(clean_val)) != BN_OK ||
+            rat_from_sci_literal(&min_r, abs_zero_str, strlen(abs_zero_str)) != BN_OK) {
+            init_blocked_unit(out, clean_val,
+                              "温度値が表現上限を超過または解析不可のため絶対零度検査を完了できず遮断しました");
+            return 0;
+        }
+        if (rat_cmp(&val_r, &min_r) < 0) {
+            init_blocked_unit(out, clean_val,
+                              "絶対温度が絶対零度 (0 K / -273.15 °C / -459.67 °F) 未満のため物理的に無効です");
+            return 0;
         }
         if (strcmp(uf->code, ut->code) == 0) {
             snprintf(expr_buf, sizeof(expr_buf), "(%s)", clean_val);

@@ -6,6 +6,8 @@
  * 既知の制限は今後のアップデートで修正・改善する予定ですが、確約ではありません。
  */
 #include "bignum.h"
+#include "perf.h"
+#include <float.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -38,31 +40,7 @@ int bn_budget_consume(uint64_t cost) {
 
 static double c_ldexp(double x, int exp) {
     if (x == 0.0 || !isfinite(x)) return x;
-    while (exp >= 512) {
-        x *= 1.3407807929942597e+154; /* 2^512 */
-        exp -= 512;
-    }
-    while (exp <= -512) {
-        x *= 7.4583407312002067e-155; /* 2^-512 */
-        exp += 512;
-    }
-    while (exp >= 32) {
-        x *= 4294967296.0; /* 2^32 */
-        exp -= 32;
-    }
-    while (exp <= -32) {
-        x *= 2.3283064365386963e-10; /* 2^-32 */
-        exp += 32;
-    }
-    while (exp > 0) {
-        x *= 2.0;
-        exp--;
-    }
-    while (exp < 0) {
-        x *= 0.5;
-        exp++;
-    }
-    return x;
+    return ldexp(x, exp);
 }
 
 static long double c_ldexpl(long double x, int exp) {
@@ -165,6 +143,7 @@ int bn_cmp_abs(const BigInt *a, const BigInt *b) {
 }
 
 int bn_cmp(const BigInt *a, const BigInt *b) {
+    if (g_fv_perf.enabled) g_fv_perf.cmp_ops++;
     if (a->sign != b->sign) {
         return a->sign < b->sign ? -1 : 1;
     }
@@ -308,6 +287,7 @@ static void bn_sub_abs(BigInt *out, const BigInt *a, const BigInt *b) {
 }
 
 BnStatus bn_add(BigInt *out, const BigInt *a, const BigInt *b) {
+    if (g_fv_perf.enabled) g_fv_perf.bigint_ops++;
     if (bn_is_zero(a)) {
         *out = *b;
         return BN_OK;
@@ -343,6 +323,7 @@ BnStatus bn_add(BigInt *out, const BigInt *a, const BigInt *b) {
 }
 
 BnStatus bn_sub(BigInt *out, const BigInt *a, const BigInt *b) {
+    if (g_fv_perf.enabled) g_fv_perf.bigint_ops++;
     BigInt nb = *b;
     bn_neg(&nb);
     return bn_add(out, a, &nb);
@@ -374,6 +355,7 @@ BnStatus bn_mul_u32(BigInt *out, const BigInt *a, uint32_t m) {
 }
 
 BnStatus bn_mul(BigInt *out, const BigInt *a, const BigInt *b) {
+    if (g_fv_perf.enabled) g_fv_perf.bigint_ops++;
     if (bn_is_zero(a) || bn_is_zero(b)) {
         bn_zero(out);
         return BN_OK;
@@ -573,6 +555,7 @@ static BnStatus bn_divmod_abs(BigInt *q_out, BigInt *r_out, const BigInt *a, con
 }
 
 BnStatus bn_divmod(BigInt *q_out, BigInt *r_out, const BigInt *a, const BigInt *b) {
+    if (g_fv_perf.enabled) { g_fv_perf.bigint_ops++; g_fv_perf.div_ops++; }
     if (bn_is_zero(b)) return BN_ERR_DIV_ZERO;
     if (bn_is_zero(a)) {
         if (q_out) bn_zero(q_out);
@@ -610,14 +593,22 @@ BnStatus bn_floor_div(BigInt *q_out, const BigInt *a, const BigInt *b) {
 }
 
 BnStatus bn_gcd(BigInt *out, const BigInt *a, const BigInt *b) {
+    uint64_t t0 = 0ULL;
+    if (g_fv_perf.enabled) {
+        g_fv_perf.bigint_ops++;
+        g_fv_perf.gcd_ops++;
+        t0 = fv_perf_now_ns();
+    }
     if (bn_is_zero(a)) {
         *out = *b;
         if (!bn_is_zero(out)) out->sign = 1;
+        if (t0) g_fv_perf.ns_gcd += fv_perf_now_ns() - t0;
         return BN_OK;
     }
     if (bn_is_zero(b)) {
         *out = *a;
         if (!bn_is_zero(out)) out->sign = 1;
+        if (t0) g_fv_perf.ns_gcd += fv_perf_now_ns() - t0;
         return BN_OK;
     }
 
@@ -634,13 +625,32 @@ BnStatus bn_gcd(BigInt *out, const BigInt *a, const BigInt *b) {
     bn_rshift_bits(&v, tz_v);
 
     for (;;) {
+        if ((u.len == 1U && u.limbs[0] == 1U) || (v.len == 1U && v.limbs[0] == 1U)) {
+            bn_from_u64(&v, 1ULL);
+            break;
+        }
         if (!bn_budget_consume((uint64_t)(u.len > v.len ? u.len : v.len) + 1ULL)) {
+            if (t0) g_fv_perf.ns_gcd += fv_perf_now_ns() - t0;
             return BN_ERR_BUDGET;
         }
         if (bn_cmp_abs(&u, &v) < 0) {
             BigInt tmp = u;
             u = v;
             v = tmp;
+        }
+        if (u.len > v.len + 1U) {
+            BigInt rem;
+            BnStatus dst = bn_divmod(NULL, &rem, &u, &v);
+            if (dst != BN_OK) {
+                if (t0) g_fv_perf.ns_gcd += fv_perf_now_ns() - t0;
+                return dst;
+            }
+            if (bn_is_zero(&rem)) {
+                break;
+            }
+            u = rem;
+            bn_rshift_bits(&u, bn_ctz(&u));
+            continue;
         }
         bn_sub_abs(&u, &u, &v);
         if (bn_is_zero(&u)) {
@@ -650,12 +660,14 @@ BnStatus bn_gcd(BigInt *out, const BigInt *a, const BigInt *b) {
     }
 
     BnStatus st = bn_lshift_bits(&v, k);
+    if (t0) g_fv_perf.ns_gcd += fv_perf_now_ns() - t0;
     if (st != BN_OK) return st;
     *out = v;
     return BN_OK;
 }
 
 BnStatus bn_pow_u32(BigInt *out, const BigInt *base, uint32_t exp) {
+    if (g_fv_perf.enabled) { g_fv_perf.bigint_ops++; g_fv_perf.pow_ops++; }
     if (exp == 0U) {
         bn_from_u64(out, 1ULL);
         return BN_OK;
@@ -867,15 +879,29 @@ BnStatus rat_make(BigRat *out, const BigInt *num, const BigInt *den) {
         bn_neg(&d);
     }
 
+    if (d.len == 1U && d.limbs[0] == 1U) {
+        if (bn_bit_length(&n) > BN_MAX_BITS) {
+            return BN_ERR_OVERFLOW;
+        }
+        out->num = n;
+        out->den = d;
+        return BN_OK;
+    }
+
     BigInt g;
     BnStatus st = bn_gcd(&g, &n, &d);
     if (st != BN_OK) return st;
 
     BigInt rn, rd;
-    st = bn_divmod(&rn, NULL, &n, &g);
-    if (st != BN_OK) return st;
-    st = bn_divmod(&rd, NULL, &d, &g);
-    if (st != BN_OK) return st;
+    if (g.len == 1U && g.limbs[0] == 1U) {
+        rn = n;
+        rd = d;
+    } else {
+        st = bn_divmod(&rn, NULL, &n, &g);
+        if (st != BN_OK) return st;
+        st = bn_divmod(&rd, NULL, &d, &g);
+        if (st != BN_OK) return st;
+    }
 
     if (bn_bit_length(&rn) > BN_MAX_BITS || bn_bit_length(&rd) > BN_MAX_BITS) {
         return BN_ERR_OVERFLOW;
@@ -1013,13 +1039,93 @@ int rat_equal(const BigRat *a, const BigRat *b) {
 }
 
 int rat_cmp(const BigRat *a, const BigRat *b) {
-    BigRat diff;
-    if (rat_sub(&diff, a, b) == BN_OK) {
-        return diff.num.sign;
+    if (g_fv_perf.enabled) { g_fv_perf.bigrat_ops++; g_fv_perf.cmp_ops++; }
+    if (a->num.sign != b->num.sign) {
+        return (a->num.sign > b->num.sign) ? 1 : -1;
     }
+    if (a->num.sign == 0) return 0;
+
+    size_t lhs_bits = bn_bit_length(&a->num) + bn_bit_length(&b->den);
+    size_t rhs_bits = bn_bit_length(&b->num) + bn_bit_length(&a->den);
+    if (lhs_bits >= rhs_bits + 2U) return a->num.sign;
+    if (rhs_bits >= lhs_bits + 2U) return -a->num.sign;
+
+    if (lhs_bits <= (size_t)BN_MAX_LIMBS * 32U - 32U &&
+        rhs_bits <= (size_t)BN_MAX_LIMBS * 32U - 32U) {
+        BigInt lhs, rhs;
+        if (bn_mul(&lhs, &a->num, &b->den) == BN_OK &&
+            bn_mul(&rhs, &b->num, &a->den) == BN_OK) {
+            return bn_cmp(&lhs, &rhs);
+        }
+    }
+
+    /* Exact continued-fraction (Euclidean) comparison: never increases bit length,
+     * so it remains exact even when cross-products exceed BN_MAX_LIMBS * 32 bits. */
+    uint64_t saved_used = g_bn_work_used;
+    uint64_t saved_limit = g_bn_work_limit;
+    g_bn_work_used = 0ULL;
+    g_bn_work_limit = BN_DEFAULT_WORK_BUDGET;
+
+    BigInt n1 = a->num, d1 = a->den;
+    BigInt n2 = b->num, d2 = b->den;
+    n1.sign = 1; d1.sign = 1;
+    n2.sign = 1; d2.sign = 1;
+    int dir = a->num.sign;
+    int cf_res = 0;
+    int cf_ok = 0;
+    for (size_t step = 0; step < 65536U; step++) {
+        BigInt q1, r1, q2, r2;
+        if (bn_divmod(&q1, &r1, &n1, &d1) != BN_OK ||
+            bn_divmod(&q2, &r2, &n2, &d2) != BN_OK) {
+            break;
+        }
+        int qc = bn_cmp(&q1, &q2);
+        if (qc != 0) {
+            cf_res = (qc > 0) ? dir : -dir;
+            cf_ok = 1;
+            break;
+        }
+        int z1 = bn_is_zero(&r1);
+        int z2 = bn_is_zero(&r2);
+        if (z1 && z2) {
+            cf_res = 0;
+            cf_ok = 1;
+            break;
+        }
+        if (z1) {
+            cf_res = -dir;
+            cf_ok = 1;
+            break;
+        }
+        if (z2) {
+            cf_res = dir;
+            cf_ok = 1;
+            break;
+        }
+        n1 = d1; d1 = r1;
+        n2 = d2; d2 = r2;
+        dir = -dir;
+    }
+
+    g_bn_work_used = saved_used;
+    g_bn_work_limit = saved_limit;
+    if (cf_ok) return cf_res;
+
     double da = rat_to_double(a);
     double db = rat_to_double(b);
     return (da > db) ? 1 : (da < db ? -1 : 0);
+}
+
+static int bn_cmp_twice_rem(const BigInt *rem, const BigInt *den) {
+    BigInt rem2 = *rem;
+    if (bn_lshift_bits(&rem2, 1U) == BN_OK) {
+        return bn_cmp_abs(&rem2, den);
+    }
+    BigInt half_d = *den;
+    bn_rshift_bits(&half_d, 1U);
+    int c = bn_cmp_abs(rem, &half_d);
+    if (c == 0 && (den->limbs[0] & 1U)) c = -1;
+    return c;
 }
 
 double rat_to_double(const BigRat *r) {
@@ -1035,31 +1141,100 @@ double rat_to_double(const BigRat *r) {
     }
 
     int exp_diff = (int)bn_n - (int)bn_d;
+    if (exp_diff > 1025) {
+        return r->num.sign < 0 ? -HUGE_VAL : HUGE_VAL;
+    }
+    if (exp_diff < -1076) {
+        return r->num.sign < 0 ? -0.0 : 0.0;
+    }
+
+    /* Isolate conversion from caller's work budget so formatting/V&V never silently returns 0.0 or NaN */
+    uint64_t saved_used = g_bn_work_used;
+    uint64_t saved_limit = g_bn_work_limit;
+    g_bn_work_used = 0ULL;
+    g_bn_work_limit = BN_DEFAULT_WORK_BUDGET;
+
     BigInt abs_n = r->num;
     BigInt abs_d = r->den;
     abs_n.sign = 1;
     abs_d.sign = 1;
+    const size_t max_shift_bits = (size_t)BN_MAX_LIMBS * 32U - 32U;
+    double out_val = NAN;
+
+    /* Subnormal and lowest-normal binade (|r| < 2^-1021): exact IEEE 754 ULP is 2^-1074 */
+    if (exp_diff <= -1022) {
+        size_t shift_u = 1074U;
+        if (bn_n + shift_u > max_shift_bits) {
+            size_t rsh = (bn_n + shift_u) - max_shift_bits;
+            if (rsh >= bn_d) {
+                g_bn_work_used = saved_used;
+                g_bn_work_limit = saved_limit;
+                return r->num.sign < 0 ? -0.0 : 0.0;
+            }
+            bn_rshift_bits(&abs_d, rsh);
+            shift_u -= rsh;
+        }
+        if (shift_u > 0U && bn_lshift_bits(&abs_n, shift_u) != BN_OK) {
+            g_bn_work_used = saved_used;
+            g_bn_work_limit = saved_limit;
+            return r->num.sign < 0 ? -0.0 : 0.0;
+        }
+        BigInt q, rem;
+        if (bn_divmod(&q, &rem, &abs_n, &abs_d) != BN_OK) {
+            g_bn_work_used = saved_used;
+            g_bn_work_limit = saved_limit;
+            return NAN;
+        }
+        uint64_t sig = (q.len > 0 ? (uint64_t)q.limbs[0] : 0ULL) |
+                       (q.len > 1 ? ((uint64_t)q.limbs[1] << 32) : 0ULL);
+        if (!bn_is_zero(&rem)) {
+            int cmp_half = bn_cmp_twice_rem(&rem, &abs_d);
+            if (cmp_half > 0 || (cmp_half == 0 && (sig & 1ULL))) {
+                sig++;
+            }
+        }
+        out_val = c_ldexp((double)sig, -1074);
+        g_bn_work_used = saved_used;
+        g_bn_work_limit = saved_limit;
+        return r->num.sign < 0 ? -out_val : out_val;
+    }
 
     int shift = 54 - exp_diff;
     if (shift > 0) {
-        if (bn_lshift_bits(&abs_n, (size_t)shift) != BN_OK) {
-            return r->num.sign < 0 ? -HUGE_VAL : HUGE_VAL;
+        size_t shift_u = (size_t)shift;
+        if (bn_n + shift_u > max_shift_bits) {
+            size_t rsh = (bn_n + shift_u) - max_shift_bits;
+            if (rsh >= bn_d) {
+                g_bn_work_used = saved_used;
+                g_bn_work_limit = saved_limit;
+                return r->num.sign < 0 ? -HUGE_VAL : HUGE_VAL;
+            }
+            bn_rshift_bits(&abs_d, rsh);
+            shift_u -= rsh;
+        }
+        if (shift_u > 0U && bn_lshift_bits(&abs_n, shift_u) != BN_OK) {
+            g_bn_work_used = saved_used;
+            g_bn_work_limit = saved_limit;
+            return r->num.sign < 0 ? -0.0 : 0.0;
         }
     } else if (shift < 0) {
         if (bn_lshift_bits(&abs_d, (size_t)(-shift)) != BN_OK) {
-            return 0.0;
+            g_bn_work_used = saved_used;
+            g_bn_work_limit = saved_limit;
+            return r->num.sign < 0 ? -HUGE_VAL : HUGE_VAL;
         }
     }
 
     BigInt q, rem;
     if (bn_divmod(&q, &rem, &abs_n, &abs_d) != BN_OK) {
+        g_bn_work_used = saved_used;
+        g_bn_work_limit = saved_limit;
         return NAN;
     }
 
     size_t q_bits = bn_bit_length(&q);
-    int adjust_exp = 0;
-    if (q_bits > 54U) {
-        int extra = (int)(q_bits - 54U);
+    if (q_bits > 53U) {
+        int extra = (int)(q_bits - 53U);
         int sticky = !bn_is_zero(&rem);
         for (int i = 0; i < extra - 1; i++) {
             if (q.limbs[0] & 1U) sticky = 1;
@@ -1067,33 +1242,36 @@ double rat_to_double(const BigRat *r) {
         }
         int guard = (int)(q.limbs[0] & 1U);
         bn_rshift_bits(&q, 1U);
-        uint64_t sig = q.limbs[0] | (q.len > 1 ? ((uint64_t)q.limbs[1] << 32) : 0ULL);
+        uint64_t sig = (q.len > 0 ? (uint64_t)q.limbs[0] : 0ULL) |
+                       (q.len > 1 ? ((uint64_t)q.limbs[1] << 32) : 0ULL);
         if (guard && (sticky || (sig & 1ULL))) {
             sig++;
         }
-        adjust_exp = extra - shift;
-        double val = c_ldexp((double)sig, adjust_exp);
-        return r->num.sign < 0 ? -val : val;
+        out_val = c_ldexp((double)sig, extra - shift);
+        g_bn_work_used = saved_used;
+        g_bn_work_limit = saved_limit;
+        return r->num.sign < 0 ? -out_val : out_val;
     }
 
-    uint64_t q64 = q.limbs[0] | (q.len > 1 ? ((uint64_t)q.limbs[1] << 32) : 0ULL);
-    if (q_bits == 54U) {
-        int guard = (int)(q64 & 1ULL);
-        int sticky = !bn_is_zero(&rem);
-        uint64_t sig = q64 >> 1;
-        if (guard && (sticky || (sig & 1ULL))) {
-            sig++;
+    uint64_t q64 = (q.len > 0 ? (uint64_t)q.limbs[0] : 0ULL) |
+                   (q.len > 1 ? ((uint64_t)q.limbs[1] << 32) : 0ULL);
+    if (!bn_is_zero(&rem)) {
+        int cmp_half = bn_cmp_twice_rem(&rem, &abs_d);
+        if (cmp_half > 0 || (cmp_half == 0 && (q64 & 1ULL))) {
+            q64++;
         }
-        double val = c_ldexp((double)sig, 1 - shift);
-        return r->num.sign < 0 ? -val : val;
     }
-
-    double val = c_ldexp((double)q64, -shift);
-    return r->num.sign < 0 ? -val : val;
+    out_val = c_ldexp((double)q64, -shift);
+    g_bn_work_used = saved_used;
+    g_bn_work_limit = saved_limit;
+    return r->num.sign < 0 ? -out_val : out_val;
 }
 
 long double rat_to_ldouble(const BigRat *r) {
     if (bn_is_zero(&r->num)) return 0.0L;
+#if LDBL_MANT_DIG == 53
+    return (long double)rat_to_double(r);
+#else
     size_t bn_n = bn_bit_length(&r->num);
     size_t bn_d = bn_bit_length(&r->den);
     if (bn_n <= 64U && bn_d <= 64U) {
@@ -1103,28 +1281,145 @@ long double rat_to_ldouble(const BigRat *r) {
         return r->num.sign < 0 ? -res : res;
     }
     int exp_diff = (int)bn_n - (int)bn_d;
+    if (exp_diff > 16385) {
+        return r->num.sign < 0 ? -HUGE_VALL : HUGE_VALL;
+    }
+    if (exp_diff < -16447) {
+        return r->num.sign < 0 ? -0.0L : 0.0L;
+    }
+
+    uint64_t saved_used = g_bn_work_used;
+    uint64_t saved_limit = g_bn_work_limit;
+    g_bn_work_used = 0ULL;
+    g_bn_work_limit = BN_DEFAULT_WORK_BUDGET;
+
     BigInt abs_n = r->num;
     BigInt abs_d = r->den;
     abs_n.sign = 1;
     abs_d.sign = 1;
+    const size_t max_shift_bits = (size_t)BN_MAX_LIMBS * 32U - 32U;
+
+    /* x87 80-bit extended subnormal & lowest-normal binade (|r| < 2^-16381): exact ULP is 2^-16445 */
+    if (exp_diff <= -16382) {
+        size_t shift_u = 16445U;
+        if (bn_n + shift_u > max_shift_bits) {
+            size_t rsh = (bn_n + shift_u) - max_shift_bits;
+            if (rsh >= bn_d) {
+                g_bn_work_used = saved_used;
+                g_bn_work_limit = saved_limit;
+                return r->num.sign < 0 ? -0.0L : 0.0L;
+            }
+            bn_rshift_bits(&abs_d, rsh);
+            shift_u -= rsh;
+        }
+        if (shift_u > 0U && bn_lshift_bits(&abs_n, shift_u) != BN_OK) {
+            g_bn_work_used = saved_used;
+            g_bn_work_limit = saved_limit;
+            return r->num.sign < 0 ? -0.0L : 0.0L;
+        }
+        BigInt q, rem;
+        if (bn_divmod(&q, &rem, &abs_n, &abs_d) != BN_OK) {
+            g_bn_work_used = saved_used;
+            g_bn_work_limit = saved_limit;
+            return NAN;
+        }
+        uint64_t sig = (q.len > 0 ? (uint64_t)q.limbs[0] : 0ULL) |
+                       (q.len > 1 ? ((uint64_t)q.limbs[1] << 32) : 0ULL);
+        int exp_shift = -16445;
+        if (!bn_is_zero(&rem)) {
+            int cmp_half = bn_cmp_twice_rem(&rem, &abs_d);
+            if (cmp_half > 0 || (cmp_half == 0 && (sig & 1ULL))) {
+                if (sig == UINT64_MAX) {
+                    sig = (1ULL << 63);
+                    exp_shift++;
+                } else {
+                    sig++;
+                }
+            }
+        }
+        long double val = c_ldexpl((long double)sig, exp_shift);
+        g_bn_work_used = saved_used;
+        g_bn_work_limit = saved_limit;
+        return r->num.sign < 0 ? -val : val;
+    }
+
     int shift = 65 - exp_diff;
     if (shift > 0) {
-        if (bn_lshift_bits(&abs_n, (size_t)shift) != BN_OK) {
-            return r->num.sign < 0 ? -HUGE_VALL : HUGE_VALL;
+        size_t shift_u = (size_t)shift;
+        if (bn_n + shift_u > max_shift_bits) {
+            size_t rsh = (bn_n + shift_u) - max_shift_bits;
+            if (rsh >= bn_d) {
+                g_bn_work_used = saved_used;
+                g_bn_work_limit = saved_limit;
+                return r->num.sign < 0 ? -HUGE_VALL : HUGE_VALL;
+            }
+            bn_rshift_bits(&abs_d, rsh);
+            shift_u -= rsh;
+        }
+        if (shift_u > 0U && bn_lshift_bits(&abs_n, shift_u) != BN_OK) {
+            g_bn_work_used = saved_used;
+            g_bn_work_limit = saved_limit;
+            return r->num.sign < 0 ? -0.0L : 0.0L;
         }
     } else if (shift < 0) {
-        if (bn_lshift_bits(&abs_d, (size_t)(-shift)) != BN_OK) return 0.0L;
+        if (bn_lshift_bits(&abs_d, (size_t)(-shift)) != BN_OK) {
+            g_bn_work_used = saved_used;
+            g_bn_work_limit = saved_limit;
+            return r->num.sign < 0 ? -HUGE_VALL : HUGE_VALL;
+        }
     }
     BigInt q, rem;
-    if (bn_divmod(&q, &rem, &abs_n, &abs_d) != BN_OK) return NAN;
-    int extra_shift = -shift;
-    while (bn_bit_length(&q) > 64U) {
-        bn_rshift_bits(&q, 1U);
-        extra_shift++;
+    if (bn_divmod(&q, &rem, &abs_n, &abs_d) != BN_OK) {
+        g_bn_work_used = saved_used;
+        g_bn_work_limit = saved_limit;
+        return NAN;
     }
-    uint64_t sig = q.limbs[0] | (q.len > 1 ? ((uint64_t)q.limbs[1] << 32) : 0ULL);
+
+    size_t q_bits = bn_bit_length(&q);
+    if (q_bits > 64U) {
+        int extra = (int)(q_bits - 64U);
+        int sticky = !bn_is_zero(&rem);
+        for (int i = 0; i < extra - 1; i++) {
+            if (q.limbs[0] & 1U) sticky = 1;
+            bn_rshift_bits(&q, 1U);
+        }
+        int guard = (int)(q.limbs[0] & 1U);
+        bn_rshift_bits(&q, 1U);
+        uint64_t sig = (q.len > 0 ? (uint64_t)q.limbs[0] : 0ULL) |
+                       (q.len > 1 ? ((uint64_t)q.limbs[1] << 32) : 0ULL);
+        if (guard && (sticky || (sig & 1ULL))) {
+            if (sig == UINT64_MAX) {
+                sig = (1ULL << 63);
+                extra++;
+            } else {
+                sig++;
+            }
+        }
+        long double val = c_ldexpl((long double)sig, extra - shift);
+        g_bn_work_used = saved_used;
+        g_bn_work_limit = saved_limit;
+        return r->num.sign < 0 ? -val : val;
+    }
+
+    uint64_t sig = (q.len > 0 ? (uint64_t)q.limbs[0] : 0ULL) |
+                   (q.len > 1 ? ((uint64_t)q.limbs[1] << 32) : 0ULL);
+    int extra_shift = -shift;
+    if (!bn_is_zero(&rem)) {
+        int cmp_half = bn_cmp_twice_rem(&rem, &abs_d);
+        if (cmp_half > 0 || (cmp_half == 0 && (sig & 1ULL))) {
+            if (sig == UINT64_MAX) {
+                sig = (1ULL << 63);
+                extra_shift++;
+            } else {
+                sig++;
+            }
+        }
+    }
     long double val = c_ldexpl((long double)sig, extra_shift);
+    g_bn_work_used = saved_used;
+    g_bn_work_limit = saved_limit;
     return r->num.sign < 0 ? -val : val;
+#endif
 }
 
 BnStatus rat_neg(BigRat *out, const BigRat *a) {
@@ -1143,42 +1438,197 @@ BnStatus rat_sign(BigRat *out, const BigRat *a) {
     return rat_from_i64(out, (int64_t)a->num.sign, 1);
 }
 
+static BnStatus rat_add_sub_impl(BigRat *out, const BigRat *a, const BigRat *b, int is_sub) {
+    if (g_fv_perf.enabled) g_fv_perf.bigrat_ops++;
+    if (bn_is_zero(&b->num)) {
+        *out = *a;
+        return BN_OK;
+    }
+    if (bn_is_zero(&a->num)) {
+        *out = *b;
+        if (is_sub) bn_neg(&out->num);
+        return BN_OK;
+    }
+    if (rat_is_int(a) && rat_is_int(b)) {
+        BigInt num;
+        BnStatus st = is_sub ? bn_sub(&num, &a->num, &b->num) : bn_add(&num, &a->num, &b->num);
+        if (st != BN_OK) return st;
+        if (bn_bit_length(&num) > BN_MAX_BITS) return BN_ERR_OVERFLOW;
+        out->num = num;
+        bn_from_u64(&out->den, 1ULL);
+        return BN_OK;
+    }
+    /* Same denominator fast-path: avoids O(n^2) den*den bit-doubling and unnecessary overflow */
+    if (bn_cmp(&a->den, &b->den) == 0) {
+        BigInt num;
+        BnStatus st = is_sub ? bn_sub(&num, &a->num, &b->num) : bn_add(&num, &a->num, &b->num);
+        if (st != BN_OK) return st;
+        return rat_make(out, &num, &a->den);
+    }
+    /* Integer + reduced rational: gcd(a*d +/- n, d) == gcd(n, d) == 1 (already reduced) */
+    if (rat_is_int(a)) {
+        BigInt t1, num;
+        BnStatus st = bn_mul(&t1, &a->num, &b->den);
+        if (st != BN_OK) return st;
+        st = is_sub ? bn_sub(&num, &t1, &b->num) : bn_add(&num, &t1, &b->num);
+        if (st != BN_OK) return st;
+        if (bn_is_zero(&num)) {
+            rat_zero(out);
+            return BN_OK;
+        }
+        if (bn_bit_length(&num) > BN_MAX_BITS || bn_bit_length(&b->den) > BN_MAX_BITS) {
+            return BN_ERR_OVERFLOW;
+        }
+        out->num = num;
+        out->den = b->den;
+        return BN_OK;
+    }
+    if (rat_is_int(b)) {
+        BigInt t2, num;
+        BnStatus st = bn_mul(&t2, &b->num, &a->den);
+        if (st != BN_OK) return st;
+        st = is_sub ? bn_sub(&num, &a->num, &t2) : bn_add(&num, &a->num, &t2);
+        if (st != BN_OK) return st;
+        if (bn_is_zero(&num)) {
+            rat_zero(out);
+            return BN_OK;
+        }
+        if (bn_bit_length(&num) > BN_MAX_BITS || bn_bit_length(&a->den) > BN_MAX_BITS) {
+            return BN_ERR_OVERFLOW;
+        }
+        out->num = num;
+        out->den = a->den;
+        return BN_OK;
+    }
+
+    /* General Knuth/GMP exact rational addition/subtraction via g = gcd(a->den, b->den) */
+    BigInt g;
+    BnStatus st = bn_gcd(&g, &a->den, &b->den);
+    if (st != BN_OK) return st;
+
+    if (g.len == 1U && g.limbs[0] == 1U) {
+        BigInt t1, t2, num, den;
+        st = bn_mul(&t1, &a->num, &b->den);
+        if (st != BN_OK) return st;
+        st = bn_mul(&t2, &b->num, &a->den);
+        if (st != BN_OK) return st;
+        st = is_sub ? bn_sub(&num, &t1, &t2) : bn_add(&num, &t1, &t2);
+        if (st != BN_OK) return st;
+        if (bn_is_zero(&num)) {
+            rat_zero(out);
+            return BN_OK;
+        }
+        st = bn_mul(&den, &a->den, &b->den);
+        if (st != BN_OK) return st;
+        if (bn_bit_length(&num) > BN_MAX_BITS || bn_bit_length(&den) > BN_MAX_BITS) {
+            return BN_ERR_OVERFLOW;
+        }
+        out->num = num;
+        out->den = den;
+        return BN_OK;
+    }
+
+    BigInt da, db, t1, t2, t;
+    st = bn_divmod(&da, NULL, &a->den, &g);
+    if (st != BN_OK) return st;
+    st = bn_divmod(&db, NULL, &b->den, &g);
+    if (st != BN_OK) return st;
+    st = bn_mul(&t1, &a->num, &db);
+    if (st != BN_OK) return st;
+    st = bn_mul(&t2, &b->num, &da);
+    if (st != BN_OK) return st;
+    st = is_sub ? bn_sub(&t, &t1, &t2) : bn_add(&t, &t1, &t2);
+    if (st != BN_OK) return st;
+    if (bn_is_zero(&t)) {
+        rat_zero(out);
+        return BN_OK;
+    }
+
+    BigInt g2, rn, rd, bden_red;
+    st = bn_gcd(&g2, &t, &g);
+    if (st != BN_OK) return st;
+    if (g2.len == 1U && g2.limbs[0] == 1U) {
+        rn = t;
+        st = bn_mul(&rd, &da, &b->den);
+        if (st != BN_OK) return st;
+    } else {
+        st = bn_divmod(&rn, NULL, &t, &g2);
+        if (st != BN_OK) return st;
+        st = bn_divmod(&bden_red, NULL, &b->den, &g2);
+        if (st != BN_OK) return st;
+        st = bn_mul(&rd, &da, &bden_red);
+        if (st != BN_OK) return st;
+    }
+    if (bn_bit_length(&rn) > BN_MAX_BITS || bn_bit_length(&rd) > BN_MAX_BITS) {
+        return BN_ERR_OVERFLOW;
+    }
+    out->num = rn;
+    out->den = rd;
+    return BN_OK;
+}
+
 BnStatus rat_add(BigRat *out, const BigRat *a, const BigRat *b) {
-    BigInt t1, t2, num, den;
-    BnStatus st = bn_mul(&t1, &a->num, &b->den);
-    if (st != BN_OK) return st;
-    st = bn_mul(&t2, &b->num, &a->den);
-    if (st != BN_OK) return st;
-    st = bn_add(&num, &t1, &t2);
-    if (st != BN_OK) return st;
-    st = bn_mul(&den, &a->den, &b->den);
-    if (st != BN_OK) return st;
-    return rat_make(out, &num, &den);
+    return rat_add_sub_impl(out, a, b, 0);
 }
 
 BnStatus rat_sub(BigRat *out, const BigRat *a, const BigRat *b) {
-    BigInt t1, t2, num, den;
-    BnStatus st = bn_mul(&t1, &a->num, &b->den);
-    if (st != BN_OK) return st;
-    st = bn_mul(&t2, &b->num, &a->den);
-    if (st != BN_OK) return st;
-    st = bn_sub(&num, &t1, &t2);
-    if (st != BN_OK) return st;
-    st = bn_mul(&den, &a->den, &b->den);
-    if (st != BN_OK) return st;
-    return rat_make(out, &num, &den);
+    return rat_add_sub_impl(out, a, b, 1);
 }
 
 BnStatus rat_mul(BigRat *out, const BigRat *a, const BigRat *b) {
+    if (g_fv_perf.enabled) g_fv_perf.bigrat_ops++;
+    if (bn_is_zero(&a->num) || bn_is_zero(&b->num)) {
+        rat_zero(out);
+        return BN_OK;
+    }
+    if (rat_is_int(a) && rat_is_int(b)) {
+        BigInt num;
+        BnStatus st = bn_mul(&num, &a->num, &b->num);
+        if (st != BN_OK) return st;
+        if (bn_bit_length(&num) > BN_MAX_BITS) return BN_ERR_OVERFLOW;
+        out->num = num;
+        bn_from_u64(&out->den, 1ULL);
+        return BN_OK;
+    }
+    /* Cross-cancel before multiplying: gcd(a->num, b->den) and gcd(b->num, a->den) */
+    BigInt n1 = a->num, d1 = a->den, n2 = b->num, d2 = b->den;
+    BigInt g1, g2;
+    BnStatus st;
+    if (!rat_is_int(b)) {
+        st = bn_gcd(&g1, &n1, &d2);
+        if (st != BN_OK) return st;
+        if (!(g1.len == 1U && g1.limbs[0] == 1U)) {
+            st = bn_divmod(&n1, NULL, &n1, &g1);
+            if (st != BN_OK) return st;
+            st = bn_divmod(&d2, NULL, &d2, &g1);
+            if (st != BN_OK) return st;
+        }
+    }
+    if (!rat_is_int(a)) {
+        st = bn_gcd(&g2, &n2, &d1);
+        if (st != BN_OK) return st;
+        if (!(g2.len == 1U && g2.limbs[0] == 1U)) {
+            st = bn_divmod(&n2, NULL, &n2, &g2);
+            if (st != BN_OK) return st;
+            st = bn_divmod(&d1, NULL, &d1, &g2);
+            if (st != BN_OK) return st;
+        }
+    }
     BigInt num, den;
-    BnStatus st = bn_mul(&num, &a->num, &b->num);
+    st = bn_mul(&num, &n1, &n2);
     if (st != BN_OK) return st;
-    st = bn_mul(&den, &a->den, &b->den);
+    st = bn_mul(&den, &d1, &d2);
     if (st != BN_OK) return st;
-    return rat_make(out, &num, &den);
+    if (bn_bit_length(&num) > BN_MAX_BITS || bn_bit_length(&den) > BN_MAX_BITS) {
+        return BN_ERR_OVERFLOW;
+    }
+    out->num = num;
+    out->den = den;
+    return BN_OK;
 }
 
 BnStatus rat_div(BigRat *out, const BigRat *a, const BigRat *b) {
+    if (g_fv_perf.enabled) { g_fv_perf.bigrat_ops++; g_fv_perf.div_ops++; }
     if (bn_is_zero(&b->num)) return BN_ERR_DIV_ZERO;
     BigInt num, den;
     BnStatus st = bn_mul(&num, &a->num, &b->den);
@@ -1209,16 +1659,26 @@ BnStatus rat_mod(BigRat *out, const BigRat *a, const BigRat *b) {
 }
 
 BnStatus rat_pow(BigRat *out, const BigRat *base, const BigRat *exp, int *err_kind) {
+    uint64_t t0 = 0ULL;
+    if (g_fv_perf.enabled) {
+        g_fv_perf.bigrat_ops++;
+        g_fv_perf.pow_ops++;
+        t0 = fv_perf_now_ns();
+    }
     if (err_kind) *err_kind = 0;
     if (!rat_is_int(exp)) {
         if (err_kind) *err_kind = 1; /* fractional exponent */
+        if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
         return BN_ERR_INVALID;
     }
     if (bn_is_zero(&exp->num)) {
-        return rat_from_i64(out, 1, 1);
+        BnStatus zst = rat_from_i64(out, 1, 1);
+        if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
+        return zst;
     }
     if (exp->num.len > 1 || exp->num.limbs[0] > 4096U) {
         if (err_kind) *err_kind = 3; /* |exp| > 4096 */
+        if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
         return BN_ERR_OVERFLOW;
     }
 
@@ -1226,14 +1686,19 @@ BnStatus rat_pow(BigRat *out, const BigRat *base, const BigRat *exp, int *err_ki
     BigRat eff_base = *base;
     if (exp->num.sign < 0) {
         if (bn_is_zero(&base->num)) {
+            if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
             return BN_ERR_DIV_ZERO; /* 0^(-n) is Fail-Closed blocked */
         }
         BnStatus st = rat_make(&eff_base, &base->den, &base->num);
-        if (st != BN_OK) return st;
+        if (st != BN_OK) {
+            if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
+            return st;
+        }
     }
 
     if (bn_is_zero(&eff_base.num)) {
         rat_zero(out);
+        if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
         return BN_OK;
     }
 
@@ -1242,15 +1707,35 @@ BnStatus rat_pow(BigRat *out, const BigRat *base, const BigRat *exp, int *err_ki
     if (d_bits > b_max) b_max = d_bits;
     if (b_max > 1U && (uint64_t)(b_max - 1U) * (uint64_t)e > (uint64_t)BN_MAX_BITS) {
         if (err_kind) *err_kind = 4;
+        if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
         return BN_ERR_OVERFLOW;
     }
 
     BigInt rn, rd;
     BnStatus st = bn_pow_u32(&rn, &eff_base.num, e);
-    if (st != BN_OK) return st;
-    st = bn_pow_u32(&rd, &eff_base.den, e);
-    if (st != BN_OK) return st;
-    return rat_make(out, &rn, &rd);
+    if (st != BN_OK) {
+        if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
+        return st;
+    }
+    if (rat_is_int(&eff_base)) {
+        bn_from_u64(&rd, 1ULL);
+    } else {
+        st = bn_pow_u32(&rd, &eff_base.den, e);
+        if (st != BN_OK) {
+            if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
+            return st;
+        }
+    }
+    if (bn_bit_length(&rn) > BN_MAX_BITS || bn_bit_length(&rd) > BN_MAX_BITS) {
+        if (err_kind) *err_kind = 4;
+        if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
+        return BN_ERR_OVERFLOW;
+    }
+    /* eff_base is canonical (gcd(|num|, den) == 1, den > 0) => gcd(|num|^e, den^e) == 1 */
+    out->num = rn;
+    out->den = rd;
+    if (t0) g_fv_perf.ns_pow += fv_perf_now_ns() - t0;
+    return BN_OK;
 }
 
 BnStatus rat_sqrt_exact(BigRat *out, const BigRat *a, int *is_perfect_square) {
@@ -1482,19 +1967,26 @@ BnStatus rat_to_decimal_info(const BigRat *r, size_t max_places, RatDecimalInfo 
     }
 
     BigInt d = r->den;
-    size_t twos = 0;
+    size_t twos = bn_ctz(&d);
+    if (twos > 0U) {
+        bn_rshift_bits(&d, twos);
+    }
     size_t fives = 0;
     for (;;) {
-        uint32_t r2 = 0U;
-        BigInt q2;
-        if (bn_divmod_u32_abs(&q2, &r2, &d, 2U) != BN_OK || r2 != 0U) break;
-        d = q2;
-        twos++;
+        uint32_t r5 = 0U;
+        BigInt q5;
+        BnStatus st5 = bn_divmod_u32_abs(&q5, &r5, &d, 1220703125U); /* 5^13 */
+        if (st5 != BN_OK) return st5;
+        if (r5 != 0U) break;
+        d = q5;
+        fives += 13U;
     }
     for (;;) {
         uint32_t r5 = 0U;
         BigInt q5;
-        if (bn_divmod_u32_abs(&q5, &r5, &d, 5U) != BN_OK || r5 != 0U) break;
+        BnStatus st5 = bn_divmod_u32_abs(&q5, &r5, &d, 5U);
+        if (st5 != BN_OK) return st5;
+        if (r5 != 0U) break;
         d = q5;
         fives++;
     }

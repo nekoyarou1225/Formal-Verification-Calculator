@@ -7,6 +7,7 @@
  */
 #include "http.h"
 #include "keys.h"
+#include "perf.h"
 #include "units.h"
 
 #include <arpa/inet.h>
@@ -546,8 +547,46 @@ static int apply_display_settings(CalcSession *s, const ParsedForm *pf) {
     return 1;
 }
 
-void http_handle_request(SessionStore *store, const char *req_buf, size_t req_len,
-                         size_t hdr_len, time_t now, HttpResponse *resp) {
+static void parse_diag_refresh_query(const char *query, int *out_refresh, int *out_invalid) {
+    *out_refresh = 3;
+    *out_invalid = 0;
+    if (!query || !query[0]) return;
+    const char *p = query;
+    while (*p) {
+        const char *amp = strchr(p, '&');
+        size_t len = amp ? (size_t)(amp - p) : strlen(p);
+        if (len >= 8U && strncmp(p, "refresh=", 8U) == 0) {
+            const char *val = p + 8U;
+            size_t vlen = len - 8U;
+            if (vlen == 0U || vlen > 3U) {
+                *out_invalid = 1;
+                *out_refresh = 3;
+                return;
+            }
+            int parsed = 0;
+            for (size_t i = 0; i < vlen; i++) {
+                if (val[i] < '0' || val[i] > '9') {
+                    *out_invalid = 1;
+                    *out_refresh = 3;
+                    return;
+                }
+                parsed = parsed * 10 + (val[i] - '0');
+            }
+            if (parsed == 0 || (parsed >= 2 && parsed <= 60)) {
+                *out_refresh = parsed;
+            } else {
+                *out_invalid = 1;
+                *out_refresh = 3;
+            }
+            return;
+        }
+        if (!amp) break;
+        p = amp + 1;
+    }
+}
+
+static void http_handle_request_core(SessionStore *store, const char *req_buf, size_t req_len,
+                                     size_t hdr_len, time_t now, HttpResponse *resp) {
     memset(resp, 0, sizeof(*resp));
 
     const char *line_end = NULL;
@@ -601,6 +640,17 @@ void http_handle_request(SessionStore *store, const char *req_buf, size_t req_le
     }
 
     if (strcmp(method, "GET") == 0) {
+        if (strcmp(path, "/diag") == 0) {
+            int refresh_sec = 3;
+            int invalid_refresh = 0;
+            parse_diag_refresh_query(qmark ? (qmark + 1) : NULL, &refresh_sec, &invalid_refresh);
+            resp->status_code = 200;
+            resp->status_text = "OK";
+            resp->content_type = "text/html; charset=utf-8";
+            sb_init(&resp->body);
+            keys_render_diag_page(store, refresh_sec, invalid_refresh, &resp->body);
+            return;
+        }
         if (strcmp(path, "/") != 0) {
             set_plain_resp(resp, 404, "Not Found", "404 Not Found\n");
             return;
@@ -686,6 +736,9 @@ void http_handle_request(SessionStore *store, const char *req_buf, size_t req_le
         } else if (strcmp(dl_kind, "tla") == 0) {
             snprintf(resp->disposition_filename, sizeof(resp->disposition_filename), "FormalCalcSpec.tla");
             calc_generate_tla(ev, &resp->body);
+        } else if (strcmp(dl_kind, "tla_cfg") == 0) {
+            snprintf(resp->disposition_filename, sizeof(resp->disposition_filename), "FormalCalcSpec.cfg");
+            calc_generate_tla_cfg(ev, &resp->body);
         } else if (strcmp(dl_kind, "c11") == 0) {
             snprintf(resp->disposition_filename, sizeof(resp->disposition_filename), "calc.c");
             calc_generate_c11(ev, &resp->body);
@@ -894,6 +947,57 @@ void http_handle_request(SessionStore *store, const char *req_buf, size_t req_le
     resp->content_type = "text/html; charset=utf-8";
     sb_init(&resp->body);
     keys_render_ssr_page(sess, store, active_tab, notice[0] ? notice : NULL, &resp->body);
+}
+
+static FvHttpRoute classify_http_route(const char *req_buf, size_t hdr_len) {
+    if (!req_buf || hdr_len == 0U) return FV_HTTP_ROUTE_OTHER;
+    const char *line_end = NULL;
+    for (size_t i = 0; i + 1U < hdr_len; i++) {
+        if (req_buf[i] == '\r' && req_buf[i + 1U] == '\n') { line_end = req_buf + i; break; }
+    }
+    if (!line_end) return FV_HTTP_ROUTE_OTHER;
+    size_t rl_len = (size_t)(line_end - req_buf);
+    if (rl_len >= 1200U) return FV_HTTP_ROUTE_OTHER;
+    char req_line[1200];
+    memcpy(req_line, req_buf, rl_len);
+    req_line[rl_len] = '\0';
+
+    char method[16] = {0};
+    char raw_target[1024] = {0};
+    if (sscanf(req_line, "%15s %1023s", method, raw_target) != 2) return FV_HTTP_ROUTE_OTHER;
+
+    const char *qmark = strchr(raw_target, '?');
+    size_t plen = qmark ? (size_t)(qmark - raw_target) : strlen(raw_target);
+    if (strcmp(method, "GET") == 0) {
+        if (plen == 1U && raw_target[0] == '/') return FV_HTTP_ROUTE_ROOT;
+        if (plen == 5U && strncmp(raw_target, "/diag", 5U) == 0) return FV_HTTP_ROUTE_DIAG;
+        return FV_HTTP_ROUTE_OTHER;
+    }
+    if (strcmp(method, "POST") == 0) {
+        if ((plen == 3U && strncmp(raw_target, "/op", 3U) == 0) ||
+            (plen == 1U && raw_target[0] == '/')) return FV_HTTP_ROUTE_OP;
+        if (plen == 8U && strncmp(raw_target, "/convert", 8U) == 0) return FV_HTTP_ROUTE_CONVERT;
+        return FV_HTTP_ROUTE_OTHER;
+    }
+    return FV_HTTP_ROUTE_OTHER;
+}
+
+void http_handle_request(SessionStore *store, const char *req_buf, size_t req_len,
+                         size_t hdr_len, time_t now, HttpResponse *resp) {
+    uint64_t t0 = 0U;
+    int perf_on = fv_perf_is_enabled();
+    FvHttpRoute route = FV_HTTP_ROUTE_OTHER;
+    if (perf_on) {
+        route = classify_http_route(req_buf, hdr_len);
+        t0 = fv_perf_now_ns();
+    }
+    http_handle_request_core(store, req_buf, req_len, hdr_len, now, resp);
+    if (perf_on) {
+        uint64_t t1 = fv_perf_now_ns();
+        uint64_t dt = (t1 >= t0) ? (t1 - t0) : 0U;
+        fv_perf_record_http(dt);
+        fv_perf_record_http_route(route, dt);
+    }
 }
 
 /* =========================================================================

@@ -177,7 +177,7 @@ button, input, select, textarea { font-family: inherit; }
 <div class="mode-group"><button type="submit" class="mode-btn active" name="angle" value="RAD">RAD</button><button type="submit" class="mode-btn" name="angle" value="DEG">DEG</button></div>
 <div class="mode-group"><label for="disp_fmt" class="mono">形式</label><select id="disp_fmt" name="disp_fmt" class="mode-select"><option value="normal" selected>Normal</option><option value="sci">Sci</option><option value="eng">Eng</option></select><label for="disp_prec" class="mono">桁</label><select id="disp_prec" name="disp_prec" class="mode-select"><option value="6">6</option><option value="10">10</option><option value="15">15</option><option value="17" selected>17</option></select></div>
 </div>
-<p class="limits-caption">実数域のみ対応 · 定義域外や不正式は自動遮断</p>
+<p class="limits-caption">実数域のみ対応 · 定義域外や不正式は自動遮断 · べき乗は単項符号より高優先 (-2^2 = -4)</p>
 <div class="presets-row" aria-label="検証プリセット">
 <button type="submit" class="preset-btn" name="preset" value="0.1 + 0.2">0.1 + 0.2</button>
 <button type="submit" class="preset-btn" name="preset" value="1 / 0">1 / 0</button>

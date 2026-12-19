@@ -1,8 +1,8 @@
-# Formal Verification Calculator
+# Formal Verification Calculator (v1.0.5)
 
 ## 概要
 
-**Formal Verification Calculator** は、**C11 + x86-64 GNU Assembly + Zero-JavaScript HTML5/CSS3** のみで構成されたローカル起動型の高精度科学計算・形式検証支援サーバー (`fvcalc`) です。詳細マニュアルは [docs/USER_GUIDE_JA.md](docs/USER_GUIDE_JA.md)、公開時リバースプロキシ等の参考構成は [docs/GITHUB_PUBLISHING_GUIDE_JA.md](docs/GITHUB_PUBLISHING_GUIDE_JA.md) を参照してください。
+**Formal Verification Calculator (v1.0.5)** は、**C11 + x86-64 GNU Assembly + Zero-JavaScript HTML5/CSS3** のみで構成されたローカル起動型の高精度科学計算・形式検証支援サーバー (`fvcalc`) です。詳細マニュアルは [docs/USER_GUIDE_JA.md](docs/USER_GUIDE_JA.md)、公開時リバースプロキシ等の参考構成は [docs/GITHUB_PUBLISHING_GUIDE_JA.md](docs/GITHUB_PUBLISHING_GUIDE_JA.md) を参照してください。
 
 **検証境界の誠実性について**:
 - **サーバー内で実実行した検証**: 多倍長整数・厳密有理数（BigInt / BigRat）演算と IEEE 754 `float64` の 2 系統比較、定義域外・オーバーフローの不変条件遮断、および x86-64 アセンブリ製 SHA-256 / HMAC-SHA256 による監査ログハッシュ連鎖は、サーバー実行時および `--selftest` 内で実際に計算・検証されます。
@@ -61,8 +61,8 @@
 ### 1. 標準セキュリティ強化ビルド
 ```bash
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -O2 -ffp-contract=off \
-  -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie \
-  main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c \
+  -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now \
+  main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c perf.c lab.c \
   sha256_x86_64.S bignum_x86_64.S -lm -o fvcalc
 ```
 
@@ -70,19 +70,23 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -O2 -ffp-
 ```bash
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -g -O1 \
   -fsanitize=address,undefined -fno-omit-frame-pointer -ffp-contract=off \
-  main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c \
+  main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c perf.c lab.c \
   sha256_x86_64.S bignum_x86_64.S -lm -o /tmp/fvcalc_san && /tmp/fvcalc_san --selftest
 ```
 
-### 3. バージョン・ライセンス表示と自己検証
+### 3. バージョン・ライセンス表示と自己検証・数理エンジン総合ラボ
 ```bash
 ./fvcalc --version
 ./fvcalc --selftest
+./fvcalc --selftest-extended
+./fvcalc --lab
 ```
 - `./fvcalc --version`: バージョン、`Copyright (c) 2026 neko`、`MIT License`、無保証の旨を表示します。
-- `./fvcalc --selftest`: 内蔵自己検証を実行し、未導入の外部ツール（`clang`, `z3`, `cvc5`, `tlc`）は `BLOCKED` と表示します。
+- `./fvcalc --selftest`: 内蔵自己検証（QUICK 実計算回帰を含む）を実行し、未導入の外部ツール（`clang`, `z3`, `cvc5`, `tlc`）は `BLOCKED` と表示します。
+- `./fvcalc --selftest-extended`: 大規模有理数・多段累乗・コード生成・SSR/監査・12 項目メトリクスを網羅検証する拡張自己検証を実行します。
+- `./fvcalc --lab`: BigInt/BigRat 限界探索・フェーズ別プロファイリング・独立 V&V・代数的性質ファジング・負荷/障害シミュレーションを実行する純 C11 総合ラボを実行します。
 
-### 4. ローカルサーバー起動・停止
+### 4. ローカルサーバー起動・停止・リアルタイム診断画面 (`/diag`)
 ```bash
 # 起動（既定: 127.0.0.1 ポート 8080 に待受）
 ./fvcalc
@@ -90,7 +94,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -g -O1 \
 # ポートを指定して起動する場合（例: 8090）
 ./fvcalc 8090
 ```
-サーバー起動後、同じ PC のブラウザで `http://127.0.0.1:8080` を開きます。フォアグラウンド実行時は `Ctrl+C` で停止し、バックグラウンド起動時は `fvcalc` プロセスを特定して `SIGTERM` で停止してください。
+サーバー起動後、同じ PC のブラウザで `http://127.0.0.1:8080`（電卓本体）または `http://127.0.0.1:8080/diag`（Zero-JavaScript リアルタイムエンジン・OS 監視画面、既定 3 秒自動更新）を開きます。フォアグラウンド実行時は `Ctrl+C` で停止し、バックグラウンド起動時は `fvcalc` プロセスを特定して `SIGTERM` で停止してください。
 
 静的パネル HTML をローカル用に再生成する場合：
 ```bash

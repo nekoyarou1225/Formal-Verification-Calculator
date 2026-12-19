@@ -1,6 +1,6 @@
-# Formal Verification Calculator — 完全操作マニュアル
+# Formal Verification Calculator (v1.0.5) — 完全操作マニュアル
 
-本マニュアルは、**Formal Verification Calculator**（Copyright (c) 2026 neko / MIT License）を GitHub から取得し、Linux x86-64 環境でビルド・自己検証・ローカル起動・ブラウザ操作・監査運用・保守までを行うための手順書です。
+本マニュアルは、**Formal Verification Calculator v1.0.5**（Copyright (c) 2026 neko / MIT License）を GitHub から取得し、Linux x86-64 環境でビルド・自己検証・ローカル起動・ブラウザ操作・監査運用・保守までを行うための手順書です。
 
 > 本ソフトウェアは現状のまま（AS IS）提供され、無保証・自己責任での利用となります。第三者による監査は実施していない実験的ソフトウェアです。詳細はリポジトリ直下の `README.md` および `LICENSE` を参照してください。
 
@@ -12,6 +12,7 @@
 - **サーバー内で実実行する機能**:
   - 多倍長整数（BigInt）・厳密有理数（BigRat）演算と IEEE 754 `float64` の独立 2 系統比較（V&V）
   - 50 キー科学電卓（三角関数・対数・階乗・組合せ・最大公約数・最小公倍数・SI 定数分類）と 9 系統 629 ペア単位換算（実数域外・絶対零度未満は `FAIL_CLOSED_BLOCKED` 遮断）
+  - 演算子優先順位: べき乗 `^` は右結合かつ単項符号より高優先（`-2^2 = -4`、`2^-3 = 1/8`）、曖昧な連続演算子（例: `2++3`）は Fail-Closed で遮断（明示的に `2 + (+3)` を使用）
   - x86-64 GNU Assembly 製 SHA-256 ハッシュ連鎖および `--audit-key` 指定時の RFC 2104 HMAC-SHA256 署名
 - **外部ツール前提の出力（未証明）**:
   - 計算ごとに生成する **SMT-LIB2**、**TLA+**、**C11**、**x86-64 アセンブリ** は外部ツール（`z3`, `cvc5`, `tlc`, `gcc`/`clang`）向けの仕様・コード生成物であり、本サーバー単体で証明済みではありません。
@@ -47,8 +48,8 @@ cd Formal-Verification-Calculator
 ### 3-2. セキュリティ強化ビルド（推奨）
 ```bash
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -O2 -ffp-contract=off \
-  -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie \
-  main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c \
+  -fstack-protector-strong -D_FORTIFY_SOURCE=3 -fPIE -pie -Wl,-z,relro,-z,now \
+  main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c perf.c lab.c \
   sha256_x86_64.S bignum_x86_64.S -lm -o fvcalc
 ```
 
@@ -56,16 +57,20 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -O2 -ffp-
 ```bash
 gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -g -O1 \
   -fsanitize=address,undefined -fno-omit-frame-pointer -ffp-contract=off \
-  main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c \
+  main.c http.c session.c calc.c codegen.c bignum.c consts.c units.c keys.c perf.c lab.c \
   sha256_x86_64.S bignum_x86_64.S -lm -o /tmp/fvcalc_san && /tmp/fvcalc_san --selftest
 ```
 
-### 3-4. バージョン確認と自己検証テスト
+### 3-4. バージョン確認・自己検証テスト・数理エンジン総合ラボ
 ```bash
 ./fvcalc --version
 ./fvcalc --selftest
+./fvcalc --selftest-extended
+./fvcalc --lab
 ```
 - `./fvcalc --selftest` では、`clang`, `z3`, `cvc5`, `tlc` が未導入の場合、正直に `BLOCKED` として表示されます。`FAIL=0` であることを確認してください。
+- `./fvcalc --selftest-extended` では、巨大有理数・反復二乗・多段累乗・上限境界・コード生成・12 項目メトリクスを含む拡張検証を実行できます。
+- `./fvcalc --lab` では、BigInt/BigRat スケーリング・フェーズ内訳・代数的性質ファジング・負荷/障害シミュレーションを含む Round 15 総合ラボを実行できます。
 
 ---
 
@@ -79,7 +84,7 @@ gcc -std=c11 -D_POSIX_C_SOURCE=200809L -Wall -Wextra -Werror -pedantic -g -O1 \
 # ポートを変更して起動（例: 8090）
 ./fvcalc 8090
 ```
-ログに `Formal Verification Calculator listening on http://127.0.0.1:8080/` が表示されたら、同じ PC のブラウザで `http://127.0.0.1:8080` を開きます。
+ログに `Formal Verification Calculator listening on http://127.0.0.1:8080/` が表示されたら、同じ PC のブラウザで `http://127.0.0.1:8080`（電卓）または `http://127.0.0.1:8080/diag`（Zero-JS リアルタイム監視画面）を開きます。
 
 ### 4-2. 静的パネル HTML の利用
 ルート `index.html` および `deploy/local/index.html` は `http://127.0.0.1:8080` へ POST 送信する静的 HTML5 パネルです（事前に `./fvcalc` サーバーを起動しておく必要があります）。URL を変更して再生成する場合は `--emit-panel` を使用します：
